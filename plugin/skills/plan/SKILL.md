@@ -47,10 +47,10 @@ model: opus
 
 계획서는 특정 시점의 **작업·기록 문서**다. 저장소가 아니라 작업 공간(`records/`)에 둔다. 서비스 저장소의 문서 폴더에는 쓰지 않는다 — 그곳은 `/workbench:documentation`이 다루는 현황 문서 자리다.
 
-| 경우 | 저장 경로 |
-|---|---|
+| 경우             | 저장 경로                                    |
+| ---------------- | -------------------------------------------- |
 | 관련 이슈가 있음 | `records/{project}/{task_id}/plan-<주제>.md` |
-| 관련 이슈가 없음 | `records/{project}/plan-<주제>.md` |
+| 관련 이슈가 없음 | `records/{project}/plan-<주제>.md`           |
 
 1. 문서 저장소(이슈·기록이 있는 clone)의 위치는 `wb --help`의 `문서:` 줄이다. `wb`가 없으면(workbench 플러그인 미설치) 작성하지 말고 사용자에게 알린다. 폴더 구조·`project` 값·링크 형식의 정본은 [형식 규칙](${CLAUDE_PLUGIN_ROOT}/references/workbench-format.md)다
 2. 이슈는 `wb find-task <task_id | 작업명>`으로 찾는다. `status: ambiguous`면 사용자에게 묻는다. `closed: true`(종료·동결)인 이슈에는 계획서를 만들 수 없다
@@ -81,7 +81,6 @@ model: opus
 - Sub-Task 목록 및 구현 순서
 - 각 Sub-Task별 개요
 - 개선 목표 또는 작업 목표
-- 영향받는 파일
 - 구현 작업
 - 테스트 계획
 - 구현 체크리스트
