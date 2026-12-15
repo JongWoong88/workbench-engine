@@ -97,19 +97,28 @@ model: opus
 
 ## 프론트매터
 
-모든 문서는 YAML 프론트매터로 시작한다. 에이전트가 파일을 열지 않고도 수명과 주제를 알 수 있게 하기 위함이다.
+모든 문서는 YAML 프론트매터로 시작한다. 에이전트가 파일을 열지 않고도 수명과 주제를 알 수 있게 하기 위함이다. `wb lint --files`가 이 규칙을 검사한다.
 
-```yaml
+```yaml wb-repo-doc-example
 ---
-title: 결제와 환불         # 필수. 본문 H1과 동일
-lifecycle: living          # 필수. 저장소 문서는 항상 living
-topics: [결제, 환불, PG]   # 필수. 주제어. 기존 문서 탐색의 키
-status: active             # 필수. draft | active | deprecated
-updated: 2026-09-28        # 필수. 내용이 바뀐 날 (YYYY-MM-DD)
-related:                   # 선택. 같은 저장소의 관련 문서 경로
+title: 결제와 환불
+lifecycle: living
+topics: [결제, 환불, PG]
+status: active
+updated: 2026-09-28
+related:
   - <문서 루트>/data-model.md
 ---
 ```
+
+| 키 | 값 |
+|---|---|
+| `title` | 필수. 본문 H1과 같은 글자 |
+| `lifecycle` | 필수. 저장소 문서는 항상 `living` |
+| `topics` | 필수. 주제어. 기존 문서 탐색의 키 |
+| `status` | 필수. `draft` · `active` · `deprecated` |
+| `updated` | 필수. 내용이 바뀐 날(YYYY-MM-DD) |
+| `related` | 선택. 같은 저장소의 관련 문서 경로 |
 
 - `topics`는 사람이 검색할 단어로 쓴다. 코드 식별자보다 업무 용어를 우선한다
 - 프론트매터가 없는 기존 문서를 수정하면 **수정하는 김에 추가**한다

@@ -2,6 +2,7 @@
 //   C-1 제목 문법은 plugin/cli/lib/model/markdown.mjs 한 곳에만 있다
 //   C-3 lint의 기계적 수정(edits)을 적용하면 그 위반이 사라지고 새 위반이 생기지 않는다
 //   C-4 플러그인 문서의 형식 예시(wb-example 블록)와 인라인 링크 예시, 문서끼리의 앵커 링크가 규칙을 통과한다
+//   C-5 documentation 스킬의 저장소 문서 프론트매터 예시(wb-repo-doc-example)가 저장소 문서 검사와 같다
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,6 +12,7 @@ import { makeWorkspace, cli } from './fixture.mjs';
 import { anchorsOf, blankCode, firstH1Text } from '../plugin/cli/lib/model/markdown.mjs';
 import { collectLinks } from '../plugin/cli/lib/lint-rules.mjs';
 import { FORMAT_VERSION } from '../plugin/cli/lib/shared-config.mjs';
+import { REPO_DOC_FIELDS } from '../plugin/cli/lib/repo-doc-rules.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGIN = path.join(ROOT, 'plugin');
@@ -214,4 +216,27 @@ test('blankCode: 코드 블록과 인라인 코드를 같은 길이 공백으로
   const out = blankCode(src);
   assert.equal(out.split('\n').length, src.replace(/\r\n/g, '\n').split('\n').length);
   assert.ok(!out.includes('y.md') && !out.includes('w.md'));
+});
+
+// ── C-5 ─────────────────────────────────────────────────
+
+test('C-5: documentation 스킬의 저장소 문서 프론트매터 예시는 lint를 통과하고, 필수 키를 하나씩 빼면 RDOC-FM-FIELD가 난다', () => {
+  const src = path.join(PLUGIN, 'skills', 'documentation', 'SKILL.md');
+  const lines = fs.readFileSync(src, 'utf8').replace(/\r\n/g, '\n').split('\n');
+  const start = lines.findIndex((l) => /^```\S*\s+wb-repo-doc-example\s*$/.test(l));
+  assert.ok(start >= 0, 'documentation SKILL.md "프론트매터"에 wb-repo-doc-example 블록이 있어야 한다');
+  const end = lines.findIndex((l, j) => j > start && l.trim() === '```');
+  const fm = lines.slice(start + 1, end).join('\n');
+  const title = /^title:\s*(.+)$/m.exec(fm)?.[1].trim();
+  assert.ok(title, '예시에 title이 있어야 한다');
+  const doc = path.join(fx.ws, 'org', 'alpha-repo', 'docs', 'example.md');
+  const lintDoc = (front) => {
+    fs.writeFileSync(doc, `${front}\n\n# ${title}\n`);
+    return cli(fx, 'lint', ['--files', doc], { json: true }).json.findings;
+  };
+  assert.deepEqual(lintDoc(fm).map((f) => `${f.rule} ${f.message}`), [], '예시가 저장소 문서 검사를 통과해야 한다');
+  for (const key of REPO_DOC_FIELDS) {
+    const found = lintDoc(fm.split('\n').filter((l) => !l.startsWith(`${key}:`)).join('\n'));
+    assert.ok(found.some((f) => f.rule === 'RDOC-FM-FIELD' && f.message.includes(key)), `${key}를 빼면 RDOC-FM-FIELD가 나야 한다`);
+  }
 });

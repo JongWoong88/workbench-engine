@@ -50,8 +50,9 @@ const TASK_REQUIRED = ['task_id', 'title', 'project', 'type', 'column', 'author'
 
 /**
  * 오류 규칙의 도입 형식 버전(호환 규칙 K-3). 여기 없는 규칙은 형식 버전 1부터다.
- * 새 오류 규칙(또는 기존 규칙의 검사를 강화하는 변경)을 넣을 때는 반드시 FORMAT_VERSION(shared-config.mjs)을 올리고 그 값을 여기 적는다.
- * 그래야 엔진을 갱신해도 기존 문서 저장소의 lint가 갑자기 실패하지 않는다
+ * 문서 저장소 파일에 거는 새 오류 규칙(또는 그 규칙의 검사를 강화하는 변경)을 넣을 때는 반드시 FORMAT_VERSION(shared-config.mjs)을
+ * 올리고 그 값을 여기 적는다. 그래야 엔진을 갱신해도 기존 문서 저장소의 lint가 갑자기 실패하지 않는다.
+ * 서비스 저장소 문서 규칙(repo-doc-rules.mjs)은 --all에 들어가지 않아 여기에 적지 않는다
  */
 export const RULE_SINCE = { 'DEC-FORMAT': 2, 'DEC-LINK': 2, 'REC-TITLE': 3 };
 

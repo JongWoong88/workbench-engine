@@ -1,6 +1,6 @@
 # workbench 형식 규칙
 
-workbench 문서 저장소(이슈·기록·대응표)의 형식과 규칙의 정본이다. `wb` 명령과 lint가 이 문서대로 동작한다. 스킬이 따르는 이용 규칙(권한, 커밋 절차)은 [workbench-rules.md](workbench-rules.md)에 있다.
+workbench 문서 저장소(이슈·기록·대응표)의 형식과 규칙의 정본이다. `wb` 명령과 lint가 이 문서대로 동작한다. 서비스 저장소 문서를 lint로 검사하는 규칙([저장소 문서 검사](#저장소-문서-검사))도 여기서 정한다. 스킬이 따르는 이용 규칙(권한, 커밋 절차)은 [workbench-rules.md](workbench-rules.md)에 있다.
 
 ## 구성
 
@@ -146,6 +146,8 @@ updated: 2026-09-28
 ---
 ```
 
+- `title`은 본문 첫 H1과 같은 글자로 쓴다. 인라인 서식(코드 스팬, 강조, 링크) 차이는 괜찮다. lint `REC-TITLE`이 본다
+
 ## 링크 규칙
 
 모든 상대 링크는 **그 파일 기준**으로 해석한다(이슈 파일과 기록 모두).
@@ -159,6 +161,7 @@ updated: 2026-09-28
 - 링크는 문서 저장소의 상위 폴더를 워크스페이스 루트로 보고 쓴다(`../../../`는 이슈 파일 기준, `../../../../`는 이슈 폴더 기록 기준). 이슈 없는 기록(`records/{project}/`)에서는 `../../../`
 - 서비스 저장소가 이 PC의 다른 폴더에 있으면 링크는 그대로 두고 `wb config set workspace-root` 또는 `wb config set repo-path`로 실제 폴더를 알려 준다. lint는 논리 경로를 실제 폴더로 바꿔 확인한다
 - `file:///D:/...` 같은 절대경로는 쓰지 않는다(PC마다 경로가 다르다)
+- 이 절의 표와 워크스페이스 루트 규칙은 문서 저장소 파일에 적용한다. 서비스 저장소 문서는 저장소 루트 기준(`/docs/…`)이나 그 문서 기준 상대경로로 링크한다([저장소 문서 검사](#저장소-문서-검사))
 - 문서 안의 특정 위치는 앵커로 가리킨다. ID가 있는 항목(표의 `O-12`, 제목의 `D-5` 등)은 그 항목에 `<a id="O-12"></a>`를 두고 `#O-12`로 링크한다 — 제목 slug는 제목 문구가 바뀌면 깨진다. 표 행은 ID 칸 맨 앞에, 제목은 제목 줄 안 맨 앞에 둔다. ID가 없는 절은 제목 slug(github-slugger 규칙)로 링크한다. 앵커 id는 문서 안에서 유일해야 하고 `wb-`로 시작하면 안 된다
 - 산출물은 본문이 아니라 이슈의 `outputs`에 단다: `wb link-output --task <task_id> --kind <구분> --path <문서> --desc <설명>`. 구분은 워크플로 단계에 맞춘다(조사·제안·정책·결정·설계·작업계획·검토·검증·QA 등)
 
@@ -210,7 +213,7 @@ updated: 2026-09-28
 | `wb find-task <task_id \| 제목>` | 이슈 파일·project·작성자·컬럼·종료 여부·records 폴더·산출물을 JSON으로. 후보가 여럿이면 `ambiguous` |
 | `wb new-record --to <task_id \| project> --name --title [--repos]` | 위치 결정, 프론트매터(`repos`·`base`) 생성. 동결된 이슈면 거부 |
 | `wb link-output --task --kind --path --desc` | 이슈 `outputs`에 한 항목 추가. 경로 확인, 중복 방지 |
-| `wb lint [--changed \| --staged \| --files … \| --all]` | 규칙 검사([lint 검사 항목](#lint-검사-항목)). 오류가 있으면 종료 코드 1 |
+| `wb lint [--changed \| --staged \| --files … \| --all]` | 규칙 검사([lint 검사 항목](#lint-검사-항목)). `--files`는 서비스 저장소 문서도 받는다([저장소 문서 검사](#저장소-문서-검사)). 오류가 있으면 종료 코드 1 |
 | `wb sync begin [--files …]` / `wb sync commit --files … --message …` | 이슈·기록 변경을 기본 브랜치에 커밋·push. 같은 PC의 여러 에이전트가 동시에 불러도 잠금으로 하나씩 돈다 |
 | `wb absorb-candidates [--task \| --project] [--since]` | 종료 이슈의 기록과 대상 저장소의 문서 루트 목록 |
 | `wb decision-stats [--task \| --project] [--by harness] [--check]` | 이슈 폴더 `decisions.md`의 담당자 평가 지표와 형식 검사. 문서마다 평가가 빈 항목(`open`: `id`·`stage`·`impact`)도 낸다(평가 전 문서 포함) |
@@ -250,13 +253,25 @@ updated: 2026-09-28
 | 대응표 | `TSV-REMOTE`(옛 이름 `TSV-GITLAB`: remote 열 없음, 항목 수가 repos와 다름) | 오류 |
 | 설정 | `CONFIG-SHARED`(공유 설정의 잘못된 값 — 오류, 모르는 키 — 경고) | 오류·경고 |
 | 기록 | `REC-PROJECT`, `REC-ISSUE`, `REC-ISSUE-PROJECT`, `REC-FM-MISSING`·`REC-FM-FIELD`, `REC-LIFECYCLE`, `REC-TASKID`, `REC-UNLINKED` | 오류 |
+| 기록 | `REC-TITLE` — `title`과 본문 첫 H1이 다르거나 H1이 없음(인라인 서식을 걷어 내고 비교) | 오류(형식 버전 3부터) |
 | 결정 기록 | `DEC-FORMAT`(decisions.md 형식: 머리 두 줄, 요약 표, 요약 표↔상세 절, 결정 키 중복), `DEC-LINK`(산출물이 링크한 `D-n`이 요약 표에 없음). 형식은 [decisions-format.md](decisions-format.md). `wb decision-stats --check`와 같은 검사다 | 오류(형식 버전 2부터) |
 | 동결 | `REC-FROZEN` — 종료된 이슈의 기록을 바꿈 | 경고 |
 | 링크 | `LINK-ABS`, `LINK-BROKEN`, `LINK-ANCHOR` | 오류 |
 | 링크 | `LINK-EXTERNAL`(서비스 저장소 링크가 `base` 커밋에도 지금 체크아웃에도 없음, 저장소가 없는 PC에서는 건너뜀), `LINK-REMOVED`(문서 저장소 안 대상이 지금은 없지만 그 파일의 이력에는 있었음), `LINK-PROSE`, `LINK-ANCHOR-ID` | 경고 |
 | 보드 | `TASK-MOVE-UNRECORDED` — 스테이징된 이슈의 `column`이 HEAD와 다른데 그 이동이 `history`에 없음. `--staged`에서만 | 경고 |
 | 기타 | `EOL-CRLF`, `EOL-CONFIG` | 경고 |
+| 저장소 문서 | `RDOC-FM-MISSING`, `RDOC-FM-FIELD`, `RDOC-LIFECYCLE`, `RDOC-STATUS`, `RDOC-TITLE`, 저장소 문서의 `LINK-ABS`·`LINK-BROKEN`·`LINK-ANCHOR`. `--files`로 준 서비스 저장소 문서만([저장소 문서 검사](#저장소-문서-검사)) | 오류(형식 버전과 무관) |
+| 기타 | `LINT-UNKNOWN-FILE` — `--files` 경로가 문서 저장소 파일도 저장소 문서도 아니라 검사하지 않음 | 경고 |
 
 **경고는 커밋·명령을 막지 않는다.** 엔진이 새 오류 규칙을 더해도 문서 저장소의 `formatVersion`이 그 규칙의 도입 버전보다 낮으면 경고로 나온다. 고친 뒤 `formatVersion`을 올리면 오류로 검사한다.
 
 `--changed`·`--staged`·`--files`는 대상 파일과 겹치는 위반만 보이고, 대상 밖의 기존 위반은 건수만 알린다. 링크 규칙은 대상 문서의 링크만 검사하므로 그 건수에 들어가지 않는다.
+
+### 저장소 문서 검사
+
+`wb lint --files`는 서비스 저장소의 상시 문서(documentation 스킬이 쓰는 문서)도 받아 메타데이터를 검사한다. 본문 양식은 검사하지 않는다.
+
+- 대상: `projects.tsv`에 등록된 저장소에서 공유 설정 `docRoots` 아래에 있는 `.md`다. 이 PC의 실제 폴더(`workspace-root`, `repo-path`)에서 찾고, 결과에는 `../{논리 경로}/…`로 보인다. 문서 저장소 파일도 저장소 문서도 아닌 경로는 검사하지 않고 `LINT-UNKNOWN-FILE`로 알린다
+- 프론트매터: 필드와 값은 [documentation 스킬 "프론트매터"](../skills/documentation/SKILL.md#프론트매터)의 예시와 같다. 시험이 그 예시를 lint해 대조한다
+- 링크: `/`로 시작하면 저장소 루트 기준, 아니면 그 문서 기준으로 푼다. 같은 저장소와 이 PC에 있는 등록 저장소의 대상만 확인하고, 등록되지 않은 곳은 건너뛴다. 앵커는 github-slugger slug와, 연속 하이픈을 하나로 줄인 GitLab slug를 둘 다 받는다
+- 형식 버전과 무관하게 오류다. 저장소 문서는 `--all`·`--changed`·`--staged`로 순회하지 않으므로 문서 저장소 CI에 닿지 않는다

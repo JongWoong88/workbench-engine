@@ -55,6 +55,7 @@ node plugin/bin/wb.mjs --help
 | 앵커·링크 일반 규칙 | `workbench-format.md` "링크 규칙" | 영역 문서(`decisions-format.md` 등)는 일반 규칙을 다시 쓰지 않고 링크한다 | 반드시 |
 | 문서 저장소 파일 형식 검사 | `wb lint` 규칙 | 형식 검사를 새 명령에 따로 두지 않는다. 다른 명령은 lint와 같은 검사 함수를 부른다(`decision-stats --check` ↔ `DEC-*`) | 반드시 |
 | 기계적으로 고칠 수 있는 위반의 수정 방법 | finding의 `edits` | 시험이 `edits`를 적용하고 lint를 다시 돌려 새 위반이 없는지 본다 | 반드시 |
+| 서비스 저장소 문서의 메타데이터 검사 | `wb lint` 규칙(`plugin/cli/lib/repo-doc-rules.mjs`) | documentation 스킬의 프론트매터 예시는 ```` ```yaml wb-repo-doc-example ```` 블록으로 쓴다. 시험이 그 예시를 lint하고, 필수 키를 빼면 위반이 나는지 본다 | 반드시 |
 | 문서 저장소 파일의 형식 예시 | 예시 코드 블록 | ```` ```markdown wb-example="<이슈 폴더 안 파일명>" ````으로 쓴다. 시험이 lint한다. 문장 속 인라인 예시 링크는 ID 항목을 slug로 가리키지 않는다 | 반드시 |
 | 플러그인 문서끼리의 앵커 링크 | 대상 문서 제목 | 시험이 대상 문서에 그 앵커가 있는지 본다 | 반드시 |
 
@@ -72,7 +73,7 @@ node plugin/bin/wb.mjs --help
 |---|---|
 | K-1 | `v1` 배포선과 npm `1.x`에는 하위호환 변경만 넣는다 |
 | K-2 | 새 필드·열·설정 키는 생략할 수 있다. 생략하면 엔진이 기본값을 정한다 |
-| K-3 | 새 lint 오류 규칙(또는 기존 규칙을 강화하는 변경)은 `FORMAT_VERSION`(`plugin/cli/lib/shared-config.mjs`)을 올리고 `RULE_SINCE`(`plugin/cli/lib/lint-rules.mjs`)에 도입 버전을 적는다. 문서 저장소의 `formatVersion`이 낮으면 경고로 나온다 |
+| K-3 | 문서 저장소 파일에 거는 새 lint 오류 규칙(또는 그 규칙을 강화하는 변경)은 `FORMAT_VERSION`(`plugin/cli/lib/shared-config.mjs`)을 올리고 `RULE_SINCE`(`plugin/cli/lib/lint-rules.mjs`)에 도입 버전을 적는다. 문서 저장소의 `formatVersion`이 낮으면 경고로 나온다. 서비스 저장소 문서 규칙(`RDOC-*`)은 `lint --all`에 들어가지 않아 형식 버전과 무관하다 |
 | K-4 | 필드·열·설정 키 이름을 바꾸면 옛 이름도 읽는다 |
 | K-5 | 깨지는 변경은 새 배포선, `FORMAT_VERSION` 증가, 이전 명령을 함께 낸다. 이때만 사용자 문서가 바뀐다 |
 | K-6 | 런타임 npm 의존을 두지 않는다. CLI는 한 파일로 묶는다 |
