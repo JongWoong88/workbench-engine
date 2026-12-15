@@ -38,6 +38,23 @@ test('스킬·규칙이 가리키는 플러그인 안 문서가 있다', () => {
   assert.deepEqual(missing, []);
 });
 
+// 플러그인 에이전트는 `subagent_type: workbench:<이름>`으로 부른다. 정의 파일을 지우고 부르는 줄을 남기면 호출이 실패한다
+const agentCalls = (files, read) => files.filter((f) => f.endsWith('.md'))
+  .flatMap((f) => [...read(f).matchAll(/subagent_type: workbench:([\w-]+)/g)].map((m) => ({ f, name: m[1] })));
+
+test('스킬·규칙이 부르는 플러그인 에이전트는 agents/에 있다', () => {
+  const missing = agentCalls(walk(PLUGIN), (f) => fs.readFileSync(f, 'utf8'))
+    .filter(({ name }) => !fs.existsSync(path.join(PLUGIN, 'agents', `${name}.md`)))
+    .map(({ f, name }) => `${path.relative(PLUGIN, f)}: ${name}`);
+  assert.deepEqual(missing, []);
+});
+
+test('groundwork·plan은 타당성 검토자 문서를 가리킨다', () => {
+  for (const skill of ['groundwork', 'plan']) {
+    assert.match(fs.readFileSync(path.join(PLUGIN, 'skills', skill, 'SKILL.md'), 'utf8'), /\$\{CLAUDE_PLUGIN_ROOT\}\/references\/feasibility-review\.md/, skill);
+  }
+});
+
 let fx;
 beforeEach(() => { fx = makeWorkspace(); });
 afterEach(() => fx.cleanup());

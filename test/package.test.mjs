@@ -55,6 +55,15 @@ test('패키지 구성: bin은 wb 하나, 런타임 의존 없음, 플러그인�
   assert.equal(wb(['--version']).out.trim(), manifest.version);
 });
 
+test('패키지의 스킬·규칙이 부르는 플러그인 에이전트는 패키지에 있다', () => {
+  // 에이전트를 더하고 build-package의 복사 목록을 고치지 않으면 설치물에서만 호출이 실패한다
+  const files = listing(pkg);
+  const missing = files.filter((f) => f.endsWith('.md'))
+    .flatMap((f) => [...fs.readFileSync(path.join(pkg, f), 'utf8').matchAll(/subagent_type: workbench:([\w-]+)/g)].map((m) => `${f}: ${m[1]}`))
+    .filter((ref) => !files.includes(`agents/${ref.split(': ')[1]}.md`));
+  assert.deepEqual(missing, []);
+});
+
 test('K-7: 문서 저장소 CI의 lint --all 계약 — WORKBENCH_ROOT로 문서 저장소를 받고, 통과 0·위반 1', () => {
   const before = listing(pkg);
   const ok = wb(['lint', '--all', '--json'], { WORKBENCH_BOARD_FILE: path.join(fx.wb, 'board', 'board.yml') });
