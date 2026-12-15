@@ -12,7 +12,7 @@ import {
   loadProjects, listFiles,
 } from './workbench.mjs';
 import { BOARD_FILE, BOARD_FILE_LABEL, loadBoard, loadBoardTasks, parseTaskText } from './board.mjs';
-import { anchorsOf, withHeadingAnchor, blankCode } from './model/markdown.mjs';
+import { anchorsOf, withHeadingAnchor, blankCode, headingText, firstH1Text } from './model/markdown.mjs';
 import { parseDecisions, checkDecisions } from './decisions.mjs';
 import { SHARED_CONFIG_FILE, parseSharedConfig } from './shared-config.mjs';
 import { effectiveAuthor } from './model/board.mjs';
@@ -53,14 +53,21 @@ const TASK_REQUIRED = ['task_id', 'title', 'project', 'type', 'column', 'author'
  * 새 오류 규칙(또는 기존 규칙의 검사를 강화하는 변경)을 넣을 때는 반드시 FORMAT_VERSION(shared-config.mjs)을 올리고 그 값을 여기 적는다.
  * 그래야 엔진을 갱신해도 기존 문서 저장소의 lint가 갑자기 실패하지 않는다
  */
-export const RULE_SINCE = { 'DEC-FORMAT': 2, 'DEC-LINK': 2 };
+export const RULE_SINCE = { 'DEC-FORMAT': 2, 'DEC-LINK': 2, 'REC-TITLE': 3 };
+
+// 숫자를 읽은 소리에 맞춘 조사. 끝자리(0은 십·백처럼 받침이 있다)의 받침으로 정한다
+const lastSound = (n) => String(n).at(-1);
+/** 받침이 없으면 '라', 있으면 '이라' (2라, 1이라) */
+const copula = (n) => ('2459'.includes(lastSound(n)) ? '라' : '이라');
+/** 받침이 없거나 ㄹ이면 '로', 다른 받침이면 '으로' (2로, 1로, 3으로) */
+const toward = (n) => ('036'.includes(lastSound(n)) ? '으로' : '로');
 
 /** 문서 저장소 formatVersion보다 늦게 생긴 오류 규칙의 위반을 경고로 낮춘다 */
 export function applySince(findings, formatVersion, since = RULE_SINCE) {
   return findings.map((f) => {
     const v = since[f.rule] ?? 1;
     if (f.severity !== 'error' || v <= formatVersion) return f;
-    const note = '형식 버전 ' + v + '부터 오류다. 문서 저장소의 formatVersion이 ' + formatVersion + '이라 경고로 냈다. 고친 뒤 workbench.config.json의 formatVersion을 ' + v + '로 올리면 오류로 검사한다';
+    const note = `형식 버전 ${v}부터 오류다. 문서 저장소의 formatVersion이 ${formatVersion}${copula(formatVersion)} 경고로 냈다. 고친 뒤 workbench.config.json의 formatVersion을 ${v}${toward(v)} 올리면 오류로 검사한다`;
     return { ...f, severity: 'warn', since: v, fix: [...f.fix, note] };
   });
 }
@@ -277,6 +284,16 @@ export function runRules({ staged = [], linkScope = null } = {}) {
       }
       if (fm.has && fm.data.lifecycle && fm.data.lifecycle !== 'record') {
         add({ rule: 'REC-LIFECYCLE', file: r, line: fm.lines.lifecycle, message: `lifecycle이 '${fm.data.lifecycle}'다. workbench 기록은 record다`, fix: ['`lifecycle: record`로 고친다. 상시(living) 문서라면 workbench가 아니라 저장소 문서 루트에 있어야 한다 — 사용자에게 확인한다'] });
+      }
+      // title과 본문 첫 H1: 인라인 서식을 걷어 낸 평문으로 비교한다. title이 없으면 REC-FM-FIELD가 잡는다
+      if (fm.has && typeof fm.data.title === 'string' && fm.data.title) {
+        const h = firstH1Text(fm.body);
+        const want = headingText(fm.data.title);
+        if (h !== want) {
+          add({ rule: 'REC-TITLE', file: r, line: fm.lines.title,
+            message: h === null ? `본문에 H1 제목이 없다. title은 '${fm.data.title}'다` : `title '${fm.data.title}'와 본문 H1 '${h}'가 다르다`,
+            fix: ['title과 본문 첫 H1을 같은 글자로 맞춘다. 어느 쪽이 맞는지는 문서를 읽고 정한다(인라인 서식 차이는 괜찮다)'] });
+        }
       }
       if (issueId && fm.data.task_id && fm.data.task_id !== issueId) {
         add({ rule: 'REC-TASKID', file: r, line: fm.lines.task_id, message: `task_id '${fm.data.task_id}'가 폴더 이름 ${issueId}와 다르다`, fix: [`폴더가 맞으면 \`task_id: ${issueId}\`로 고치고, task_id가 맞으면 파일을 records/{project}/${fm.data.task_id}/로 옮긴다`] });

@@ -32,8 +32,9 @@ function slugger() {
 /**
  * markdown-it-anchor는 제목의 text·code_inline 토큰만 이어 붙여 slug를 만든다.
  * 인라인 HTML·이미지는 빠지고, 링크·강조는 글자만 남는다.
+ * 프론트매터 title과 본문 H1을 비교할 때도 이 평문을 쓴다(lint REC-TITLE).
  */
-function headingText(raw) {
+export function headingText(raw) {
   const codes = [];
   return raw
     .replace(/`([^`]*)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`) // 인라인 코드는 내용 그대로 (아래 치환에서 보호)
@@ -91,6 +92,15 @@ export function firstH1(body) {
   for (const line of body.split('\n')) {
     const h = parseHeading(line);
     if (h?.level === 1 && !line.startsWith(' ')) return h.raw.trim() || null;
+  }
+  return null;
+}
+
+/** 본문의 첫 H1을 평문(headingText)으로. 코드 블록 안의 `# …`은 제목이 아니다. 없으면 null */
+export function firstH1Text(body) {
+  for (const line of stripFences(body.replace(/\r\n/g, '\n')).split('\n')) {
+    const h = parseHeading(line);
+    if (h?.level === 1 && !line.startsWith(' ')) return h.text || null;
   }
   return null;
 }

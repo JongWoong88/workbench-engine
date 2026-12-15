@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import anchor from 'markdown-it-anchor';
 import GithubSlugger from 'github-slugger';
-import { anchorsOf, headingItemId } from '../plugin/cli/lib/model/markdown.mjs';
+import { anchorsOf, headingItemId, headingText, firstH1Text } from '../plugin/cli/lib/model/markdown.mjs';
 
 const WB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -73,4 +73,14 @@ test('headingItemId: 제목 맨 앞의 ID만 본다', () => {
   assert.equal(headingItemId('6. ST-1 확인 결과'), null);
   assert.equal(headingItemId('Phase 0 — 기준선'), null);
   assert.equal(headingItemId('FN 대책'), null);
+});
+
+test('headingText: 코드 스팬은 내용을 남기고 강조·링크·인라인 HTML을 걷어 낸다', () => {
+  assert.equal(headingText('`@WithSpan` 부착 지점 전수 검수'), '@WithSpan 부착 지점 전수 검수');
+  assert.equal(headingText('<a id="D-1"></a>D-1 **굵게** [링크](x.md)'), 'D-1 굵게 링크');
+});
+
+test('firstH1Text: 코드 블록 안의 # 줄은 제목이 아니고, 인라인 코드 내용은 남긴다', () => {
+  assert.equal(firstH1Text('```\n# 코드 안\n```\n\n# `wb` 설정 안내\n'), 'wb 설정 안내');
+  assert.equal(firstH1Text('## 둘째 수준만\n'), null);
 });

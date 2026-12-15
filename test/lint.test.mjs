@@ -224,3 +224,23 @@ test('TASK-MOVE-UNRECORDED: --staged에서 손으로 바꾼 column만 경고한�
   stage('board/tasks/KEYA-1.md', 'board/tasks/KEYA-9.md');
   assert.equal(ofRule(staged(), 'TASK-MOVE-UNRECORDED').length, 0);
 });
+
+test('REC-TITLE: 기록의 title과 첫 H1이 다르거나 H1이 없으면 오류. 인라인 서식 차이와 코드 블록 안 #은 위반이 아니다', () => {
+  fx.write('workbench.config.json', '{"formatVersion": 3}\n');
+  const fm = (title) => `---\ntitle: ${title}\nlifecycle: record\ntask_id: KEYA-2\nrepos: [alpha-repo]\nbase: main@abc1234\nupdated: 2026-10-02\n---\n\n`;
+  const files = {
+    'same.md': `${fm('같은 제목')}# 같은 제목\n`,
+    'markup.md': `${fm("'@WithSpan 부착 지점'")}# \`@WithSpan\` 부착 지점\n`,
+    'fence.md': `${fm('바깥 제목')}\`\`\`\n# 코드 안\n\`\`\`\n\n# 바깥 제목\n`,
+    'differ.md': `${fm('프론트매터 제목')}# 본문 제목\n`,
+    'none.md': `${fm('제목만')}본문뿐\n`,
+  };
+  const outputs = Object.keys(files).map((n) => `  - kind: 조사\n    path: records/alpha/KEYA-2/${n}\n`).join('');
+  fx.write('board/tasks/KEYA-2.md', boardTask({ id: 'KEYA-2', title: 'Done task', column: 'done', extra: `completed: '2026-10-02T00:00:00.000Z'\noutputs:\n  - kind: 조사\n    path: records/alpha/KEYA-2/discovery.md\n${outputs}` }));
+  for (const [n, s] of Object.entries(files)) fx.write(`records/alpha/KEYA-2/${n}`, s);
+  const got = ofRule(lintAll(), 'REC-TITLE').map((f) => `${f.severity} ${f.file}:${f.line}`).sort();
+  assert.deepEqual(got, ['error records/alpha/KEYA-2/differ.md:2', 'error records/alpha/KEYA-2/none.md:2']);
+  // 형식 버전이 낮은 문서 저장소에서는 경고다(K-3)
+  fx.write('workbench.config.json', '{"formatVersion": 2}\n');
+  assert.deepEqual(ofRule(lintAll(), 'REC-TITLE').map((f) => f.severity), ['warn', 'warn']);
+});

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeWorkspace, cli } from './fixture.mjs';
-import { anchorsOf, blankCode } from '../plugin/cli/lib/model/markdown.mjs';
+import { anchorsOf, blankCode, firstH1Text } from '../plugin/cli/lib/model/markdown.mjs';
 import { collectLinks } from '../plugin/cli/lib/lint-rules.mjs';
 import { FORMAT_VERSION } from '../plugin/cli/lib/shared-config.mjs';
 
@@ -163,7 +163,8 @@ test('C-4: 플러그인 문서의 형식 예시(wb-example)는 lint를 통과한
   useFormatVersion(FORMAT_VERSION);
   for (const e of list) {
     const file = `records/alpha/KEYA-1/${e.name}`;
-    fx.write(file, e.text.startsWith('---\n') ? e.text : `${recordFm('예시')}${e.text}`);
+    // 프론트매터 없는 예시는 본문 H1을 title로 쓴다(REC-TITLE)
+    fx.write(file, e.text.startsWith('---\n') ? e.text : `${recordFm(firstH1Text(e.text) ?? '예시')}${e.text}`);
     link(file, e.name === 'decisions.md' ? '결정' : '설계');
     const r = cli(fx, 'lint', ['--files', file], { json: true }).json;
     // 예시가 가리키는 다른 산출물(proposal.md 등)은 예시 밖이라 없다

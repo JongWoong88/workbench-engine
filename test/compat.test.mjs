@@ -17,6 +17,10 @@ test('K-3: 문서 저장소 형식 버전보다 늦게 생긴 오류 규칙은 �
   assert.deepEqual(out.map((x) => x.severity), ['warn', 'error', 'warn']);
   assert.equal(out[0].since, 2);
   assert.match(out[0].fix.at(-1), /formatVersion을 2로 올리면/);
+  // 안내문의 조사는 숫자 읽기에 맞춘다(3 → 삼으로, 2 → 이로)
+  const three = applySince([f('NEW-RULE')], 2, { 'NEW-RULE': 3 })[0].fix.at(-1);
+  assert.match(three, /formatVersion이 2라 경고로/);
+  assert.match(three, /formatVersion을 3으로 올리면/);
   // 형식 버전을 올린 문서 저장소에서는 오류다
   assert.equal(applySince([f('NEW-RULE')], 2, { 'NEW-RULE': 2 })[0].severity, 'error');
 });
