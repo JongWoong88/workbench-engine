@@ -23,7 +23,7 @@ export const PACKAGE = {
   repository: 'https://github.com/JongWoong88/workbench-engine',
 };
 /** 패키지에 그대로 복사하는 플러그인 폴더·파일. cli/는 bin/wb.mjs로 묶으므로 넣지 않는다 */
-const COPY = ['.claude-plugin', 'agents', 'hooks', 'references', 'skills', 'templates', 'board.yml', 'README.md', 'bin/wb', 'bin/wb.cmd'];
+const COPY = ['.claude-plugin', 'hooks', 'references', 'skills', 'templates', 'board.yml', 'README.md', 'bin/wb', 'bin/wb.cmd'];
 
 const USAGE = `사용법: node bin/build-package.mjs [--out <폴더>]
   --out   산출 폴더 (기본 dist/package)
@@ -116,7 +116,7 @@ run(async () => {
     repository: { type: 'git', url: `git+${PACKAGE.repository}.git` },
     homepage: PACKAGE.repository,
     keywords: ['claude-code', 'plugin', 'kanban', 'workbench'],
-    files: ['.claude-plugin/', 'agents/', 'bin/', 'board-ui/', 'hooks/', 'references/', 'skills/', 'templates/', 'board.yml', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
+    files: ['.claude-plugin/', 'bin/', 'board-ui/', 'hooks/', 'references/', 'skills/', 'templates/', 'board.yml', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md'],
   };
   fs.writeFileSync(path.join(out, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 

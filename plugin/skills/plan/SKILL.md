@@ -29,15 +29,10 @@ model: opus
    3. Task의 순서를 정한다. 도메인 > 데이터 > 응용/인프라 > 표현 계층 순으로 구현
    4. 쓰기 전에 `wb sync begin [--files <고칠 기존 계획서> <기존 decisions.md>]`을 부른다(새 파일은 넣지 않는다). 거부되면 멈추고 알린다. `decisions.md`가 있으면 `planning` 단계 항목을 먼저 읽는다
    5. 계획서를 [저장 위치](#저장-위치)에 Markdown으로 작성. Sub-Task 분할·순서·범위에서 고른 것은 `decisions.md`에 `D-n`(단계 `planning`)으로 기록하고 계획서에는 `D-n` 링크만 단다
-3. 독립 검토 — 아래 검토자를 **한 메시지에서** 함께 띄운다. 검토자에게 작성 의도나 판단 근거는 넘기지 않는다
+3. 독립 검토 — 아래 검토자를 **한 메시지에서** 함께 띄운다. 각 검토자에게는 그 검토자 문서의 "넘기는 것"만 넘기고, 대화에만 있는 작성 의도는 넘기지 않는다
    - **사실 검증** 검토자를 항상 띄운다([fact-review.md](${CLAUDE_PLUGIN_ROOT}/references/fact-review.md), `subagent_type: general-purpose`, `model: sonnet`). 범위는 새 계획서면 전체, 고쳐 쓴 계획서(평가 반영 재작성 포함)면 이번에 바꾼 행·항목이다. 지적은 그 문서의 "작성자가 할 일"대로 처리한다
    - 이슈가 있으면 **결정 누락** 검토자를 반드시 띄운다([decision-review.md](${CLAUDE_PLUGIN_ROOT}/references/decision-review.md), 단계 `planning`). 채택한 지적은 `decisions.md`에 `D-n`으로 추가한다
-   - (Optional) 아래 사항에 해당하는 경우 각 필요에 따른 `workbench:plan-reviewer` 에이전트(`subagent_type: workbench:plan-reviewer`)를 병렬로 호출하여 작업 계획 적합성에 대한 검토
-     - 계획 검토가 필요하지 않은 예: 단순 문서작업, DB 스키마 변경 작업 등
-     - 설계 변경이 수반되는 작업: 변경될 설계가 적합한지를 중점적으로 검토할 에이전트 호출(`model: opus`)
-     - 횡단관심사(예외/보안 등) 관련 작업: 기존 구현 변경 또는 새로운 구현 추가시 기능에 미칠 영향을 중점적으로 검토할 에이전트 호출
-     - 비즈니스 로직 변경 작업: 기존 구현과 기획 문서를 참고하여 변경될 비즈니스 로직이 적합한지 검토할 에이전트 호출(`model: opus`)
-     - 에이전트 기본 모델은 sonnet이다. `model: opus`가 붙은 호출만 `Agent` 호출에 그 값을 넘겨 바꾼다
+   - **타당성** 검토자를 새 계획서와 여러 섹션에 걸쳐 고친 계획서(평가 반영 재작성 포함)에 반드시 띄운다([feasibility-review.md](${CLAUDE_PLUGIN_ROOT}/references/feasibility-review.md), `subagent_type: general-purpose`, `model: opus`). 이슈가 없는 계획서에도 띄운다. 지적은 그 문서의 "작성자가 할 일"대로 처리한다
 4. 산출물 링크 추가
    - 1단계에서 찾은 이슈가 있으면 `wb link-output --task <task_id> --kind 작업계획 --path <계획서> --desc "<한 줄 설명>"`으로 이슈 산출물(`outputs`)에 링크를 단다
    - 워크스페이스 규칙상 보드에서 허용된 수정은 이 링크 추가뿐이다. Sub-tasks·컬럼·Relations는 사용자가 지시한 경우에만 바꾼다
