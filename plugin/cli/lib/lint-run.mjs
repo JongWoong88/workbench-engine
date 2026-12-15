@@ -1,8 +1,9 @@
 // lint 실행부. lint 명령과 sync(커밋 전 검사)가 같은 프로세스에서 함께 쓴다
 import path from 'node:path';
 import { OWNER } from './report.mjs';
-import { WB, git, posix, exists, cmdline } from './workbench.mjs';
+import { WB, git, exists, cmdline, loadProjects } from './workbench.mjs';
 import { runRules, frozenSinceClose } from './lint-rules.mjs';
+import { classifyFile, repoDocRules, unknownFileFinding } from './repo-doc-rules.mjs';
 
 function gitPaths(argsList) {
   const r = git(argsList);
@@ -29,8 +30,20 @@ export function lintRun({ mode, positionals = [], quiet = false }) {
   let targets = null;
   if (mode === 'changed') targets = changedFiles();
   if (mode === 'staged') targets = gitPaths(['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMRD']);
-  // workbench 기준 경로(records/...)를 먼저 보고, 없으면 현재 폴더 기준으로 푼다
-  if (mode === 'files') targets = positionals.map((p) => posix(path.relative(WB, exists(path.resolve(WB, p)) ? path.resolve(WB, p) : path.resolve(p))));
+  // --files: workbench 기준 경로(records/...)를 먼저 보고, 없으면 현재 폴더 기준으로 푼다.
+  // 문서 저장소 밖이면 서비스 저장소 문서(docRoots 아래)인지 보고, 아니면 검사하지 않았다고 알린다
+  const repoDocs = [];
+  const unknown = [];
+  let projects = null;
+  if (mode === 'files') {
+    projects = loadProjects();
+    targets = positionals.map((p) => {
+      const c = classifyFile(exists(path.resolve(WB, p)) ? path.resolve(WB, p) : path.resolve(p), projects);
+      if (c.kind === 'repoDoc') repoDocs.push(c);
+      if (c.kind === 'unknown') unknown.push(c);
+      return c.rel;
+    });
+  }
   const targetSet = targets && new Set(targets);
   const hit = (p) => targetSet.has(p) || (p.endsWith('/') && targets.some((t) => t.startsWith(p)));
 
@@ -41,6 +54,8 @@ export function lintRun({ mode, positionals = [], quiet = false }) {
     : [];
   // 링크 위반은 링크가 있는 문서에만 붙으므로 대상 문서의 링크만 검사한다. 숨긴 건수에는 대상 밖 링크 위반이 들어가지 않는다
   const all = runRules({ staged, linkScope: targetSet ? hit : null });
+  // 저장소 문서 규칙은 형식 버전으로 낮추지 않는다(repo-doc-rules.mjs)
+  all.push(...repoDocs.flatMap((d) => repoDocRules(d, projects)), ...unknown.map(unknownFileFinding));
   const shown = [];
   const hidden = { error: 0, warn: 0 };
   for (const f of all) {

@@ -13,6 +13,9 @@ export function slugify(text) {
   return text.toLowerCase().replace(/[^\p{L}\p{M}\p{Nd}\p{Nl}\p{Pc}\- ]/gu, '').replace(/ /g, '-');
 }
 
+/** GitLab이 만드는 제목 slug: github-slugger slug에서 연속 하이픈을 하나로 줄인 것(`A — B` → `a-b`). 서비스 저장소 문서의 앵커에 쓴다 */
+export const gitlabSlug = (slug) => slug.replace(/-{2,}/g, '-');
+
 /** 문서 안 slug 중복에 -1, -2를 붙인다 (github-slugger의 occurrences와 같다) */
 function slugger() {
   const seen = new Map();

@@ -75,3 +75,14 @@ test('new-record·link-output·absorb-candidates: repo-path의 실제 폴더를 
   const abs = cli(fx, 'absorb-candidates', [], { json: true });
   assert.deepEqual(abs.json.candidates.find((c) => c.task_id === 'KEYA-2').repos, [{ repo: 'org/alpha-repo', docRoots: ['org/alpha-repo/docs'] }]);
 });
+
+test('lint --files: repo-path로 옮긴 저장소의 문서도 논리 경로로 보이고 위반이 숨지 않는다', () => {
+  const dir = path.join(fx.ws, 'moved', 'alpha');
+  moveRepo(dir);
+  assert.equal(cli(fx, 'config', ['set', 'repo-path', 'org/alpha-repo', dir]).code, 0);
+  const doc = path.join(dir, 'docs', 'none.md');
+  fs.writeFileSync(doc, '# 프론트매터 없음\n');
+  const r = cli(fx, 'lint', ['--files', doc], { json: true });
+  assert.equal(r.code, 1, r.out + r.err);
+  assert.deepEqual(r.json.findings.map((f) => `${f.rule} ${f.file}`), ['RDOC-FM-MISSING ../org/alpha-repo/docs/none.md']);
+});

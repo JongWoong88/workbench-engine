@@ -244,3 +244,74 @@ test('REC-TITLE: 기록의 title과 첫 H1이 다르거나 H1이 없으면 오�
   fx.write('workbench.config.json', '{"formatVersion": 2}\n');
   assert.deepEqual(ofRule(lintAll(), 'REC-TITLE').map((f) => f.severity), ['warn', 'warn']);
 });
+
+// ── 서비스 저장소 문서(--files) ─────────────────────────────
+const REPO = () => path.join(fx.ws, 'org', 'alpha-repo');
+const repoDoc = (name, text) => { const p = path.join(REPO(), 'docs', name); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); return p; };
+const livingFm = (title, extra = '') => `---\ntitle: ${title}\nlifecycle: living\ntopics: [결제, 환불]\nstatus: active\nupdated: 2026-12-15\n${extra}---\n\n`;
+const lintFiles = (...files) => cli(fx, 'lint', ['--files', ...files], { json: true });
+const byFile = (r) => r.json.findings.map((f) => `${f.severity} ${f.rule} ${f.file}${f.line ? `:${f.line}` : ''}`).sort();
+
+test('RDOC-*: 서비스 저장소 문서의 프론트매터(documentation 규칙)를 검사한다', () => {
+  const ok = repoDoc('ok.md', `${livingFm('결제와 환불')}# 결제와 환불\n`);
+  const none = repoDoc('none.md', '# 프론트매터 없음\n');
+  const bad = repoDoc('bad.md', '---\ntitle: 프론트매터 제목\nlifecycle: record\nstatus: done\nupdated: 2026-12-15\n---\n\n# 본문 제목\n');
+  const r = lintFiles(ok, none, bad);
+  assert.equal(r.code, 1);
+  assert.deepEqual(byFile(r), [
+    'error RDOC-FM-FIELD ../org/alpha-repo/docs/bad.md:1',
+    'error RDOC-FM-MISSING ../org/alpha-repo/docs/none.md:1',
+    'error RDOC-LIFECYCLE ../org/alpha-repo/docs/bad.md:3',
+    'error RDOC-STATUS ../org/alpha-repo/docs/bad.md:4',
+    'error RDOC-TITLE ../org/alpha-repo/docs/bad.md:2',
+  ]);
+  assert.match(r.json.findings.find((f) => f.rule === 'RDOC-FM-FIELD').message, /topics/);
+  // 형식 버전이 낮아도 경고로 낮추지 않는다(문서 저장소 파일 규칙이 아니다)
+  fx.write('workbench.config.json', '{"formatVersion": 1}\n');
+  assert.ok(lintFiles(bad).json.findings.every((f) => f.severity === 'error'));
+});
+
+test('저장소 문서 링크: /는 저장소 루트 기준, 앵커는 github·GitLab slug 둘 다, 모르는 곳은 건너뛴다', () => {
+  repoDoc('other.md', `${livingFm('다른 문서')}# 다른 문서\n\n## 둘째 절\n\n## A — B\n`);
+  fs.mkdirSync(path.join(REPO(), 'src'), { recursive: true });
+  fs.writeFileSync(path.join(REPO(), 'src', 'Main.java'), 'class Main {}\n');
+  const good = repoDoc('good.md', `${livingFm('좋은 링크')}# 좋은 링크\n\n`
+    + '- [루트 기준](/docs/other.md#둘째-절)\n- [코드](/src/Main.java)\n- [상대](other.md#a--b)\n- [GitLab slug](other.md#a-b)\n- [이 문서](#좋은-링크)\n'
+    + '- [공통 문서](../../../../common-docs/x.md)\n- [이 PC에 없는 등록 저장소](../../beta-repo/docs/x.md)\n- [웹](https://example.com)\n');
+  const bad = repoDoc('bad-links.md', `${livingFm('나쁜 링크')}# 나쁜 링크\n\n`
+    + '- [없는 파일](/docs/nope.md)\n- [없는 앵커](other.md#없는-앵커)\n- [절대](file:///C:/x.md)\n');
+  assert.deepEqual(byFile(lintFiles(good)), []);
+  assert.deepEqual(byFile(lintFiles(bad)), [
+    'error LINK-ABS ../org/alpha-repo/docs/bad-links.md:13',
+    'error LINK-ANCHOR ../org/alpha-repo/docs/bad-links.md:12',
+    'error LINK-BROKEN ../org/alpha-repo/docs/bad-links.md:11',
+  ]);
+});
+
+test('LINT-UNKNOWN-FILE: 문서 저장소 밖이면서 저장소 문서 루트(docRoots)에도 없는 --files 경로는 경고한다', () => {
+  fs.writeFileSync(path.join(REPO(), 'README.md'), '# readme\n');
+  const elsewhere = path.join(fx.ws, 'elsewhere', 'x.md');
+  fs.mkdirSync(path.dirname(elsewhere), { recursive: true });
+  fs.writeFileSync(elsewhere, '# x\n');
+  const r = lintFiles(path.join(REPO(), 'README.md'), elsewhere);
+  assert.equal(r.code, 0);
+  assert.deepEqual(r.json.findings.map((f) => `${f.severity} ${f.rule}`), ['warn LINT-UNKNOWN-FILE', 'warn LINT-UNKNOWN-FILE']);
+  assert.match(r.json.findings[0].message + r.json.findings[1].message, /docRoots/);
+});
+
+test('저장소 문서 검사는 --all에 들어가지 않고, 기록에서 저장소 문서로 가는 링크의 앵커는 여전히 보지 않는다', () => {
+  repoDoc('none.md', '# 프론트매터 없음\n');
+  fx.write('records/alpha/KEYA-1/plan.md', '---\ntitle: p\nlifecycle: record\ntask_id: KEYA-1\nrepos: [alpha-repo]\nbase: unknown\nupdated: 2026-12-15\n---\n\n# p\n\n- [앵커 없음](../../../../org/alpha-repo/docs/guide.md#없음)\n');
+  fx.write('board/tasks/KEYA-1.md', boardTask({ id: 'KEYA-1', title: 'Alpha task', extra: 'outputs:\n  - kind: 계획\n    path: records/alpha/KEYA-1/plan.md\n' }));
+  const all = lintAll();
+  assert.equal(all.errors, 0, JSON.stringify(all.findings, null, 2));
+  assert.equal(all.findings.filter((f) => /^RDOC-/.test(f.rule)).length, 0);
+  assert.equal(ofRule(cli(fx, 'lint', ['--files', 'records/alpha/KEYA-1/plan.md'], { json: true }).json, 'LINK-ANCHOR').length, 0);
+});
+
+test('공유 설정이 깨져 있어도 저장소 문서 검사가 예외로 멈추지 않는다(기본 docRoots)', () => {
+  fx.write('workbench.config.json', '{"docRoots": 5}\n');
+  const r = lintFiles(repoDoc('none.md', '# 프론트매터 없음\n'));
+  assert.equal(r.code, 1, r.err);
+  assert.deepEqual(r.json.findings.map((f) => f.rule), ['RDOC-FM-MISSING']);
+});
