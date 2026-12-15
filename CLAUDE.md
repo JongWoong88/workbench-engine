@@ -11,7 +11,7 @@ workbench 엔진 저장소다. 작업 보드 이슈와 기록 문서를 git 문�
 
 | 경로 | 내용 | 설치물에 |
 |---|---|---|
-| `plugin/` | 플러그인 원본. `skills/`, `agents/`, `hooks/`, `references/`, `board.yml`, `templates/`(문서 저장소 hook·CI, 설정 예시 `samples/`) | 들어간다 |
+| `plugin/` | 플러그인 원본. `skills/`, `hooks/`, `references/`, `board.yml`, `templates/`(문서 저장소 hook·CI, 설정 예시 `samples/`) | 들어간다 |
 | `plugin/cli/` | `wb` 명령 소스. 게시할 때 `bin/wb.mjs` 한 파일로 묶는다 | 묶음으로 |
 | `plugin/bin/` | `wb` 진입점(`wb`, `wb.cmd`, `wb.mjs`) | 들어간다 |
 | `site/` | 보드 화면 원본. `npm run board:build`가 `plugin/board-ui/`로 묶는다 | 묶음으로 |
