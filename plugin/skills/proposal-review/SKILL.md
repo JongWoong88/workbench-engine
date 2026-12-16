@@ -1,6 +1,6 @@
 ---
 name: proposal-review
-description: 마크다운으로 된 요구사항·제안서·기획서가 실제로 해볼 가치가 있는지를 비즈니스·기술·UX 세 관점에서 서로 독립된 검토 에이전트로 동시에 검토하고, 결과를 하나의 검토 보고서로 취합해 workbench 작업 공간(records)에 남깁니다. 기술 관점은 현재 코드 기준 1~5점 평가, 비즈니스·UX 관점은 현재 서비스 기준 정성 판정과 결론을 내는 데 필요한 근거 데이터(테이블·컬럼·외부 자료) 제안으로 답합니다. "이 기획서 가치 평가해줘", "제안서 검토해줘", "요구사항 타당성 봐줘", "이거 할 만한지 판단해줘", "3관점 리뷰", "사업성/기술/UX 관점에서 봐줘" 같은 요청이나, 착수 전에 제안·기획 문서를 따져봐야 할 때 사용하세요. 제안서를 쓰는 일은 /workbench:groundwork, 작업 계획은 /workbench:plan, 코드 리뷰는 /code-review가 담당합니다.
+description: 마크다운으로 된 요구사항·요구사항 정의서·제안서·기획서가 실제로 해볼 가치가 있는지를 비즈니스·기술·UX 세 관점에서 서로 독립된 검토 에이전트로 동시에 검토하고, 결과를 하나의 검토 보고서로 취합해 workbench 작업 공간(records)에 남깁니다. 기술 관점은 현재 코드 기준 1~5점 평가, 비즈니스·UX 관점은 현재 서비스 기준 정성 판정과 결론을 내는 데 필요한 근거 데이터(테이블·컬럼·외부 자료) 제안으로 답합니다. "이 기획서 가치 평가해줘", "제안서 검토해줘", "요구사항 타당성 봐줘", "이거 할 만한지 판단해줘", "3관점 리뷰", "사업성/기술/UX 관점에서 봐줘" 같은 요청이나, 착수 전에 제안·기획 문서를 따져봐야 할 때 사용하세요. 제안서를 쓰는 일은 /workbench:groundwork, 작업 계획은 /workbench:plan, 코드 리뷰는 /code-review가 담당합니다.
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Agent, SendMessage
 argument-hint: "{문서 경로} [task_id] [추가 프롬프트]"
 model: opus
@@ -30,7 +30,7 @@ model: opus
 
 | 요청 | 담당 |
 |---|---|
-| 제안서·설계 문서를 **쓰는** 일 | `/workbench:groundwork`(이슈가 있고 단계 진입 가드가 켜져 있으면 `/workbench:orchestrate`) |
+| 요구사항 정의서·설계 문서를 **쓰는** 일 | `/workbench:groundwork`(이슈가 있고 단계 진입 가드가 켜져 있으면 `/workbench:orchestrate`) |
 | 작업 계획 수립 | `/workbench:plan`(이슈가 있고 단계 진입 가드가 켜져 있으면 `/workbench:orchestrate`) |
 | 코드 변경 리뷰 | `/code-review` |
 | 저장소 현황 문서 작성 | `/workbench:documentation` |

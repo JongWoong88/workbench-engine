@@ -89,7 +89,7 @@ export function judge({ skill, taskId, taskExists, column, columns, marks }) {
 /** 막을 때 보이는 사유. 모델(Skill 도구)과 사용자(직접 입력)에게 문구가 다르다 */
 export function denyReason(via, taskId) {
   return via === 'tool'
-    ? `이 PC는 단계 진입 실험 중이다(stage-entry-guard on). ${taskId}의 조사·제안·설계·계획 문서는 \`/workbench:orchestrate ${taskId} <요청 요지>\`로 진행한다. 사용자에게 다시 묻지 않고 바로 실행한다.`
+    ? `이 PC는 단계 진입 실험 중이다(stage-entry-guard on). ${taskId}의 조사·요구사항·설계·계획 문서는 \`/workbench:orchestrate ${taskId} <요청 요지>\`로 진행한다. 사용자에게 다시 묻지 않고 바로 실행한다.`
     : `단계 진입 실험 중이다. \`/workbench:orchestrate ${taskId}\`로 진행한다. 끄려면 \`wb config set stage-entry-guard off\`.`;
 }
 

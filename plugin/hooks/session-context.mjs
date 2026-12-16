@@ -39,7 +39,7 @@ try {
   );
 
   if (userConfig().stageEntryGuard === true) {
-    lines.push('- 단계 진입 실험 중(PC별 설정 stage-entry-guard): 이슈의 조사·제안·설계·계획 문서는 `/workbench:orchestrate <task_id>`로 진행한다. 단계 스킬(`workbench:groundwork`·`workbench:plan`)을 바로 부르면 가드가 막는다.');
+    lines.push('- 단계 진입 실험 중(PC별 설정 stage-entry-guard): 이슈의 조사·요구사항·설계·계획 문서는 `/workbench:orchestrate <task_id>`로 진행한다. 단계 스킬(`workbench:groundwork`·`workbench:plan`)을 바로 부르면 가드가 막는다.');
   }
 
   if (data && userConfig().boardAutostart === true) {
