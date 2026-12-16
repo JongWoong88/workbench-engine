@@ -507,10 +507,19 @@ function suggestFrontmatter({ abs, project, issueId, fm, projects }) {
   };
 }
 
-/** --all에서 동결 위반 후보: 종료 이후 커밋이 있는 이슈 기록만 남긴다 */
+/** 그 커밋이 이 폴더에서 바꾼 줄이 모두 proposal→requirements 치환인가(wb migrate의 이전 커밋, WBENGINE-7 D-18) */
+function onlyStageRename(hash, idir) {
+  const diff = git(['show', '--format=', '--unified=0', '--no-color', hash, '--', idir]).stdout.split('\n');
+  const removed = diff.filter((l) => l.startsWith('-') && !l.startsWith('---')).map((l) => l.slice(1));
+  const added = diff.filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1));
+  return removed.length > 0 && removed.length === added.length && removed.every((l, i) => l.replace(/proposal/g, 'requirements') === added[i]);
+}
+
+/** --all에서 동결 위반 후보: 종료 이후 커밋이 있는 이슈 기록만 남긴다. Workbench-Migration 트레일러가 있고 단계 이름 치환만 한 커밋은 세지 않는다 */
 export function frozenSinceClose(f) {
   const since = f.frozen.task.data.completed;
   if (!since) return null;
-  const log = git(['log', `--since=${since}`, '--format=%h %as %s', '--', f.frozen.idir]).stdout.trim();
-  return log ? log.split('\n') : null;
+  const out = git(['log', `--since=${since}`, '--format=%h%x09%(trailers:key=Workbench-Migration,valueonly,separator=%x2C)%x09%as %s', '--', f.frozen.idir]).stdout.trim();
+  const log = out ? out.split('\n').map((l) => l.split('\t')).filter(([hash, migration]) => !(migration && onlyStageRename(hash, f.frozen.idir))).map(([hash, , rest]) => `${hash} ${rest}`) : [];
+  return log.length ? log : null;
 }

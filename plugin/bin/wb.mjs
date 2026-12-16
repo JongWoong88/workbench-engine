@@ -22,6 +22,7 @@ const COMMANDS = {
   'decision-stats': () => import('../cli/decision-stats.mjs'),
   board: () => import('../cli/board.mjs'),
   init: () => import('../cli/init.mjs'),
+  migrate: () => import('../cli/migrate.mjs'),
 };
 const NAMES = Object.keys(COMMANDS);
 
