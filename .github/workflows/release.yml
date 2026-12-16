@@ -1,10 +1,12 @@
-# 게시. 배포선 v1에 push하면 시험을 통과한 뒤 npm 1.x를 게시한다(호환 규칙 K-1: v1에는 하위호환 변경만).
+# 게시. 배포선(v1·v2)에 push하면 시험을 통과한 뒤 그 주 버전(1.x·2.x)을 게시한다(호환 규칙 K-1: 배포선에는 하위호환 변경만).
+# npm 태그는 배포선마다 저장소 변수로 정한다(WBENGINE-7 D-17). 기본은 v1 → latest, v2 → next.
+# 2.x 전환일에 NPM_TAG_V1=v1, NPM_TAG_V2=latest로 바꾼다. 그 뒤 v1 수정본이 latest를 1.x로 되돌리지 않는다.
 # 게시는 이 워크플로만 한다. npm 신뢰 게시(OIDC)를 쓰고 저장 토큰을 두지 않는다. 이미 있는 버전이면 건너뛴다.
 # 첫 게시(0.0.0 자리표시)와 신뢰 게시 설정은 패키지 소유자가 npmjs.com에서 한 번 한다.
 name: release
 on:
   push:
-    branches: [v1]
+    branches: [v1, v2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,4 +34,14 @@ jobs:
           version=$(node -p "require('./dist/package/package.json').version")
           if npm view "$name@$version" version >/dev/null 2>&1; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.check.outputs.skip != 'true'
-        run: npm publish ./dist/package --access public
+        name: 배포선마다 정한 태그로 게시한다
+        env:
+          TAG_V1: ${{ vars.NPM_TAG_V1 || 'latest' }}
+          TAG_V2: ${{ vars.NPM_TAG_V2 || 'next' }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+            v1) tag="$TAG_V1" ;;
+            v2) tag="$TAG_V2" ;;
+            *) echo "배포선(v1·v2)에서만 게시한다: $GITHUB_REF_NAME" >&2; exit 1 ;;
+          esac
+          npm publish ./dist/package --access public --tag "$tag"

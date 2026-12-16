@@ -43,7 +43,7 @@ node plugin/bin/wb.mjs --help
 | 설치물 안에서 설치물 밖 파일을 참조하지 않는다. 스킬은 `${CLAUDE_PLUGIN_ROOT}/..`를 가리키지 않는다(시험이 검사한다) | 반드시 |
 | 설치 폴더에 상태를 쓰지 않는다. PC별 값은 `~/.workbench/config.json`, 팀 공유 값은 문서 저장소 `workbench.config.json`에 둔다 | 반드시 |
 | 인스턴스 값(특정 팀의 서버 주소·저장소 경로·이슈 키)을 엔진에 넣지 않는다. 예시는 일반 값(`APP-123`, `ws/app`)으로 쓴다 | 반드시 |
-| 패키지의 `bin`은 `wb` 하나다. 문서 저장소 CI가 `npx -y <패키지>@^1 lint --all`로 부른다 | 반드시 |
+| 패키지의 `bin`은 `wb` 하나다. 문서 저장소 CI가 `npx -y <패키지>@^2 lint --all`로 부른다 | 반드시 |
 
 ## 규칙의 정본
 
@@ -63,24 +63,26 @@ node plugin/bin/wb.mjs --help
 
 | 브랜치 | 들어가는 변경 |
 |---|---|
-| `main` | 개발 |
-| `v1` | 아래 하위호환 규칙을 지키는 변경만. `main`에서 시험한 뒤 fast-forward한다. push하면 `release.yml`이 npm `1.x`를 게시한다 |
-| `v2` … | 깨지는 변경이 생기면 새로 연다 |
+| `main` | 개발. WBENGINE-7부터 `2.x` 기준이다 |
+| `v2` | 아래 하위호환 규칙을 지키는 `2.x` 변경만. `main`에서 시험한 뒤 fast-forward한다. push하면 `release.yml`이 npm `2.x`를 게시한다 |
+| `v1` | `1.9.0`에서 멈춘다. `1.x`를 꼭 고쳐야 하면 `v1`에서 브랜치를 따서 `v1`에 병합한다(`main`에서 fast-forward하지 않는다) |
+| `v3` … | 깨지는 변경이 생기면 새로 연다 |
 
 "하위호환 변경"은 문서 저장소를 고치지 않아도 `lint --all` 통과, 보드 표시, 스킬 동작이 그대로인 변경이다.
 
 | K | 규칙 |
 |---|---|
-| K-1 | `v1` 배포선과 npm `1.x`에는 하위호환 변경만 넣는다 |
+| K-1 | 배포선(`v2`, npm `2.x`)에는 하위호환 변경만 넣는다 |
 | K-2 | 새 필드·열·설정 키는 생략할 수 있다. 생략하면 엔진이 기본값을 정한다 |
 | K-3 | 문서 저장소 파일에 거는 새 lint 오류 규칙(또는 그 규칙을 강화하는 변경)은 `FORMAT_VERSION`(`plugin/cli/lib/shared-config.mjs`)을 올리고 `RULE_SINCE`(`plugin/cli/lib/lint-rules.mjs`)에 도입 버전을 적는다. 문서 저장소의 `formatVersion`이 낮으면 경고로 나온다. 서비스 저장소 문서 규칙(`RDOC-*`)은 `lint --all`에 들어가지 않아 형식 버전과 무관하다 |
-| K-4 | 필드·열·설정 키 이름을 바꾸면 옛 이름도 읽는다 |
-| K-5 | 깨지는 변경은 새 배포선, `FORMAT_VERSION` 증가, 이전 명령을 함께 낸다. 이때만 사용자 문서가 바뀐다 |
+| K-4 | 같은 배포선 안에서 필드·열·설정 키 이름을 바꾸면 옛 이름도 읽는다. 새 배포선을 열 때는 이전 명령으로 옮기고 옛 이름을 지울 수 있다(K-5) |
+| K-5 | 깨지는 변경은 새 배포선, `FORMAT_VERSION`과 `MIN_FORMAT_VERSION` 증가, 이전 명령(`wb migrate`)을 함께 낸다. 이때만 사용자 문서가 바뀐다 |
 | K-6 | 런타임 npm 의존을 두지 않는다. CLI는 한 파일로 묶는다 |
-| K-7 | 문서 저장소 CI가 쓰는 `lint --all`의 인자, `WORKBENCH_ROOT`, 종료 코드는 `1.x` 안에서 유지한다(`test/package.test.mjs`) |
-| K-8 | 문서 저장소의 `formatVersion`이 엔진이 아는 값보다 높으면 `wb`는 갱신을 안내하고 종료 코드 3으로 멈춘다 |
+| K-7 | 문서 저장소 CI가 쓰는 `lint --all`의 인자, `WORKBENCH_ROOT`, 종료 코드는 같은 주 버전 안에서 유지한다(`test/package.test.mjs`) |
+| K-8 | 문서 저장소의 `formatVersion`이 엔진이 아는 값보다 높으면 `wb`는 갱신을 안내하고 종료 코드 3으로 멈춘다. `MIN_FORMAT_VERSION`보다 낮으면 `migrate`·`sync`·`config` 밖의 명령은 이전을 안내하고 종료 코드 3으로 멈춘다 |
 | K-9 | 릴리스마다 `package.json`과 `plugin/.claude-plugin/plugin.json`의 `version`을 같은 값으로 올린다. 버전이 같으면 게시하지 않는다 |
 
 ## 게시
 
 - 게시는 `release.yml`만 한다. npm 신뢰 게시(OIDC)를 쓰고 저장 토큰을 두지 않는다. 개인 계정 토큰으로 게시하지 않는다.
+- npm 태그는 배포선마다 저장소 변수 `NPM_TAG_V1`·`NPM_TAG_V2`로 정한다(기본 `latest`·`next`). 새 주 버전으로 사용자를 옮기는 날(문서 저장소 이전과 마켓플레이스 범위 변경과 같은 날) `NPM_TAG_V1=v1`, `NPM_TAG_V2=latest`로 바꾼다. 옛 배포선의 수정본이 `latest`를 되돌리지 않게 하기 위해서다.
