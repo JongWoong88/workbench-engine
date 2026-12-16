@@ -126,6 +126,15 @@ test('단계 진행: orchestrate·규칙·단계 스킬·결정 기록 문서에
   assert.deepEqual(bad, []);
 });
 
+test('groundwork: 대상 문서 표가 가리키는 단계 지침이 모두 있고 제안 지침은 없다', () => {
+  const dir = path.join(PLUGIN, 'skills', 'groundwork');
+  const body = fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8');
+  const linked = [...body.matchAll(/\]\((stages\/[a-z-]+\.md)\)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(linked)].sort(), ['stages/design.md', 'stages/discovery.md', 'stages/requirements.md']);
+  for (const s of linked) assert.ok(fs.existsSync(path.join(dir, s)), s);
+  assert.ok(!fs.existsSync(path.join(dir, 'stages', 'proposal.md')));
+});
+
 test('orchestrate: 단계 순서와 할 일 표(RN-1~RN-7)를 둔다', () => {
   const body = fs.readFileSync(path.join(PLUGIN, 'skills', 'orchestrate', 'SKILL.md'), 'utf8');
   for (let n = 1; n <= 7; n++) assert.match(body, new RegExp(`<a id="RN-${n}"></a>RN-${n}`), `RN-${n}`);

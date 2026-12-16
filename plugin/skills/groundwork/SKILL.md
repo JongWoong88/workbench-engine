@@ -1,8 +1,8 @@
 ---
 name: groundwork
-description: 작업 착수 전 단계(구상·조사·설계·기획)의 산출 문서를 작업 공간(workbench/records)에 작성하거나 수정합니다. 칸반 보드의 🔍 Discovery(현황 조사·요구사항 검토·기술 검토·장애 회고), 🤝 Proposal(제안서·방안 비교), 📐 Design(정책·기술 설계 초안, 아키텍처 결정 기록) 단계 문서가 대상이며, 이슈 폴더 배치·기록 프론트매터·산출물 링크 추가까지 수행합니다. "현황 조사해서 정리해줘", "요구사항 검토", "보안/안정성 검토서", "장애 회고", "제안서 써줘", "대안 비교", "설계 초안", "결정 기록", "ADR" 같은 요청이나, 보드 이슈가 Discovery·Proposal·Design 단계일 때 문서를 남겨야 하면 이 스킬을 사용하세요. workbench 작업 공간의 기록이 대상이다. 저장소에 포함되는 현황 문서는 /workbench:documentation, 작업 계획은 /workbench:plan이 담당합니다.
+description: 작업 착수 전 단계(조사·요구사항 정의·설계)의 산출 문서를 작업 공간(workbench/records)에 작성하거나 수정합니다. 칸반 보드의 🔍 Discovery(현황 조사·요구사항 검토·기술 검토·장애 회고), 🎯 Requirements(요구사항 정의서), 📐 Design(정책·기술 설계 초안, 아키텍처 결정 기록) 단계 문서가 대상이며, 이슈 폴더 배치·기록 프론트매터·산출물 링크 추가까지 수행합니다. "현황 조사해서 정리해줘", "요구사항 검토", "보안/안정성 검토서", "장애 회고", "요구사항 정의서 써줘", "요구사항 정리해줘", "설계 초안", "결정 기록", "ADR" 같은 요청이나, 보드 이슈가 Discovery·Requirements·Design 단계일 때 문서를 남겨야 하면 이 스킬을 사용하세요. workbench 작업 공간의 기록이 대상이다. 저장소에 포함되는 현황 문서는 /workbench:documentation, 작업 계획은 /workbench:plan이 담당합니다.
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Agent
-argument-hint: "{task_id 또는 이슈 제목} {단계: 조사|제안|설계} {주제} [추가 프롬프트] [--자율]"
+argument-hint: "{task_id 또는 이슈 제목} {단계: 조사|요구사항|설계} {주제} [추가 프롬프트]"
 model: opus
 ---
 
@@ -10,20 +10,20 @@ model: opus
 
 > $ARGUMENTS
 
-인자에 `--자율` 플래그가 있으면 **자율 모드**, 없으면 수동 모드다. 이슈가 있으면 두 모드 모두 결정을 `decisions.md`에 남긴다. 절차와 자율 모드에서 바뀌는 규칙은 [decision-recording.md](${CLAUDE_PLUGIN_ROOT}/references/decision-recording.md)를 따른다.
+이슈가 있는 기록은 묻지 않고 쓴다. 사람이 정했어야 할 선택은 최적안을 골라 `decisions.md`에 남기고, 담당자가 단계를 마친 뒤 평가한다. 이슈가 없는 기록은 지금처럼 묻는다. 절차는 [decision-recording.md](${CLAUDE_PLUGIN_ROOT}/references/decision-recording.md)를 따른다.
 
 # 목표
 
-- **판단의 근거를 남긴다**: 무엇을 확인했고, 무엇을 제안했고, 왜 그렇게 설계했는지를 그 시점의 코드 기준으로 남긴다
-- **다음 단계의 입력이 된다**: 조사는 제안의, 제안은 설계의, 설계는 `/workbench:plan`의 입력이다. 앞 단계 문서를 읽으면 다음 단계를 시작할 수 있어야 한다
+- **판단의 근거를 남긴다**: 무엇을 확인했고, 요구사항을 어떻게 정했고, 왜 그렇게 설계했는지를 그 시점의 코드 기준으로 남긴다
+- **다음 단계의 입력이 된다**: 조사는 요구사항 정의의, 요구사항 정의는 설계의, 설계는 `/workbench:plan`의 입력이다. 앞 단계 문서를 읽으면 다음 단계를 시작할 수 있어야 한다
 - **흡수하기 쉽게 쓴다**: 과제가 끝나면 확정된 내용은 `/workbench:documentation`이 저장소 문서로 옮긴다. 확정될 규칙·구조는 처음부터 저장소 문서의 서술 형식으로 쓴다
 
 # 대상 문서
 
 | 보드 단계 | 문서 | 파일명 (기본) | 단계 지침 |
 |---|---|---|---|
-| 🔍 Discovery | 현황 조사, 요구사항 검토, 기술 검토(보안·안정성 등), 장애 회고 | `discovery.md`, `review-<주제>.md` | [stages/discovery.md](stages/discovery.md) |
-| 🤝 Proposal | 제안서, 방안 비교 | `proposal.md`, `proposal-<주제>.md` | [stages/proposal.md](stages/proposal.md) |
+| 🔍 Discovery | 현황 조사, 기술 검토(보안·안정성 등), 장애 회고 | `discovery.md`, `review-<주제>.md` | [stages/discovery.md](stages/discovery.md) |
+| 🎯 Requirements | 요구사항 정의서(기능·비기능 요구사항, Open Questions) | `requirements.md`, `requirements-<주제>.md` | [stages/requirements.md](stages/requirements.md) |
 | 📐 Design | 정책·기술 설계 초안, 아키텍처 결정 기록 | `design-<주제>.md`, `decision-<주제>.md` | [stages/design.md](stages/design.md) |
 
 - 단계는 이슈의 보드 컬럼이 아니라 **문서의 내용**으로 정한다. Design 컬럼의 이슈에서도 추가 조사 문서를 쓸 수 있다
@@ -44,7 +44,7 @@ model: opus
 2. **근거로 말한다.** 사실 주장에는 확인 가능한 근거(코드 경로+라인, 로그 시각, 쿼리, 출처 문서)를 붙인다. 직접 확인하지 못한 것은 "추정"이라고 쓴다. 기존 문서만 믿지 않고 코드를 직접 읽는다
 3. **결론이 먼저다.** 문서 맨 앞 3~7줄에 결론(발견·권고·결정 요청·채택안)을 둔다. 결론만 읽어도 다음 행동을 정할 수 있어야 한다
 4. **원본은 한 곳.** 저장소 문서·코드에 있는 내용은 옮겨 적지 않고 링크한다. 앞 단계 기록의 표·수치도 복제하지 않고 인용 + 링크한다. 메서드 호출 순서, 시그니처, 클래스 구조를 서술하지 않는다
-5. **결정할 수 있게 쓴다.** 권고는 "검토 필요"가 아니라 "X를 Y로 바꾼다"처럼 동작으로 쓴다. 선택지가 여럿이면 같은 축(비용·리스크·소요·되돌리기 쉬움)으로 비교한다. 미결 사항은 번호를 매겨 누가 결정해야 하는지 적는다. 자율 모드에서는 미결 사항을 두지 않고 안을 골라 `decisions.md`의 `D-n`으로 기록한다
+5. **결정할 수 있게 쓴다.** 권고는 "검토 필요"가 아니라 "X를 Y로 바꾼다"처럼 동작으로 쓴다. 선택지가 여럿이면 같은 축(비용·리스크·소요·되돌리기 쉬움)으로 비교한다. 이슈가 있는 기록에는 미결 사항을 두지 않고 안을 골라 `decisions.md`의 `D-n`으로 기록한다. 예외는 요구사항 정의서의 Open Questions다(요구사항이 말하지 않았지만 구현 전에 정할 것). 이슈가 없는 기록의 미결 사항은 번호를 매겨 누가 결정해야 하는지 적는다
 6. **지켜야 할 것은 강도를 밝힌다.** 반드시 / 권장 / 허용 세 단계만 쓴다. "가급적", "적절히"는 쓰지 않는다
 
 # 워크플로우
@@ -60,12 +60,12 @@ model: opus
 
 ### 1. 컨텍스트 수집
 
-- 앞 단계 산출물을 먼저 읽는다 (설계라면 조사·제안 문서, 제안이라면 조사 문서)
+- 앞 단계 산출물을 먼저 읽는다 (설계라면 조사 문서와 요구사항 정의서, 요구사항 정의라면 조사 문서)
 - 공통 규칙 [workbench-rules.md](${CLAUDE_PLUGIN_ROOT}/references/workbench-rules.md)의 "참조할 지식과 문서" 순서로 확인한다 — 이 환경이 정한 지식 출처(위키·공통 문서 등) → 대상 저장소의 안내·문서 → workbench 기록 → 코드. 없는 자료는 건너뛰고 한계에 적는다
 - 서술할 사실은 코드·설정·데이터를 **직접** 읽어 확인한다
 - 결론을 좌우하는 동작은 **누락 없이** 확인한다: `repos`의 모든 저장소, 예외·실패 경로, 상태값 전부. 검토자는 문서에 붙은 근거만 대조하고 누락은 의심만 보고하므로, 누락 확인은 작성자 몫이다
 - 해당 [단계 지침](#대상-문서)을 `Read`로 로드한다. 설계 문서는 단계 지침이 가리키는 `/workbench:documentation`의 서술 지침도 함께 로드한다
-- 요구사항 해석이 갈리거나 추측이 필요하면 **작성을 중단하고 사용자에게 확인**한다. 자율 모드에서는 최적안을 골라 `D-n`으로 기록하고 계속한다
+- 요구사항 해석이 갈리거나 추측이 필요하면, 이슈가 있는 기록은 최적안을 골라 `D-n`으로 기록하고 계속한다. 요구사항이 다루지 않은 확정 사항은 가정하지 않고 요구사항 정의서의 Open Questions에 더한다([stages/requirements.md](stages/requirements.md#open-questions)). 이슈가 없는 기록은 **작성을 중단하고 사용자에게 확인**한다
 - 이슈 폴더에 `decisions.md`가 있으면 이번 단계의 항목을 읽는다
 
 ### 2. 작성 / 수정
@@ -92,7 +92,7 @@ model: opus
 ### 4. 산출물 링크와 보고
 
 - 이슈 폴더에 문서를 만들었으면 산출물 링크를 단다: `wb link-output --task <task_id> --kind <구분> --path <문서> --desc "<한 줄 설명>"`
-  - 구분: `조사` · `검토` · `회고` · `제안` · `설계` · `결정` 중 하나
+  - 구분: `조사` · `검토` · `회고` · `요구사항` · `설계` · `결정` 중 하나
   - 경로 계산, 파일 확인, 중복 방지는 스크립트가 한다(이슈 프론트매터 `outputs`에 들어간다). 보드에서 허용된 수정은 이 산출물 추가뿐이다. 컬럼·속성·parent·보관은 건드리지 않는다
 - `decisions.md`를 이번에 만들었으면 `wb link-output --task <task_id> --kind 결정 --path <decisions.md> --desc "agent 결정과 담당자 평가"`. 결정을 기록했으면 `wb decision-stats --task <task_id> --check`로 형식을 확인한다
 - 마지막에 검사한다: `wb lint --files <만들거나 고친 기록> <decisions.md> <이슈 파일>`
@@ -111,7 +111,7 @@ model: opus
 
 - 문서 저장소(이슈·기록이 있는 clone)의 위치는 `wb --help`의 `문서:` 줄이다. `wb`가 없으면(workbench 플러그인 미설치) 작성하지 말고 사용자에게 알린다
 - 경로는 `wb new-record`가 정한다: `--to`에 task_id를 주면 이슈의 `project` 폴더 아래 이슈 폴더에, project 값을 주면 이슈 없는 기록으로 둔다. 이슈가 없으면 문서 저장소의 `projects.tsv`(`wb --help`의 `문서:` 경로)에서 대상 저장소의 `project`를 찾는다
-- 그림 등 첨부는 문서와 같은 이름의 폴더에 둔다 (`proposal.md` → `proposal/Fig1-1_현행_플로우.png`)
+- 그림 등 첨부는 문서와 같은 이름의 폴더에 둔다 (`design-refund.md` → `design-refund/Fig1-1_현행_플로우.png`)
 - 폴더 구조·`project` 값·링크 형식의 정본은 [형식 규칙](${CLAUDE_PLUGIN_ROOT}/references/workbench-format.md)다. 이 스킬과 다르면 그쪽을 따른다
 
 # 작성 규칙
