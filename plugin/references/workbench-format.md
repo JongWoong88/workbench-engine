@@ -120,7 +120,7 @@ records/
 └── {project}/                 projects.tsv 의 project 값
     ├── {task_id}/             이슈 단위 기록 — 이슈의 task_id 와 같은 이름
     │   ├── discovery.md        현황 조사, 요구사항 검토
-    │   ├── proposal.md         제안서
+    │   ├── requirements.md     요구사항 정의서
     │   ├── design-*.md         설계 초안, 결정 기록
     │   ├── plan-*.md           작업 계획
     │   └── decisions.md        agent 결정과 담당자 평가 (decisions-format.md)
@@ -163,7 +163,7 @@ updated: 2026-09-28
 - `file:///D:/...` 같은 절대경로는 쓰지 않는다(PC마다 경로가 다르다)
 - 이 절의 표와 워크스페이스 루트 규칙은 문서 저장소 파일에 적용한다. 서비스 저장소 문서는 저장소 루트 기준(`/docs/…`)이나 그 문서 기준 상대경로로 링크한다([저장소 문서 검사](#저장소-문서-검사))
 - 문서 안의 특정 위치는 앵커로 가리킨다. ID가 있는 항목(표의 `O-12`, 제목의 `D-5` 등)은 그 항목에 `<a id="O-12"></a>`를 두고 `#O-12`로 링크한다 — 제목 slug는 제목 문구가 바뀌면 깨진다. 표 행은 ID 칸 맨 앞에, 제목은 제목 줄 안 맨 앞에 둔다. ID가 없는 절은 제목 slug(github-slugger 규칙)로 링크한다. 앵커 id는 문서 안에서 유일해야 하고 `wb-`로 시작하면 안 된다
-- 산출물은 본문이 아니라 이슈의 `outputs`에 단다: `wb link-output --task <task_id> --kind <구분> --path <문서> --desc <설명>`. 구분은 워크플로 단계에 맞춘다(조사·제안·정책·결정·설계·작업계획·검토·검증·QA 등)
+- 산출물은 본문이 아니라 이슈의 `outputs`에 단다: `wb link-output --task <task_id> --kind <구분> --path <문서> --desc <설명>`. 구분은 워크플로 단계에 맞춘다(조사·요구사항·정책·결정·설계·작업계획·검토·검증·QA 등)
 
 ## 설정
 

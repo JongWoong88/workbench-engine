@@ -1,8 +1,8 @@
 ---
 name: plan
-description: workbench 작업 공간의 작업(보드 이슈)에 대한 작업 계획서를 세워 records에 남긴다 — Sub-Task 식별·순서·테스트 계획, 이슈 산출물 링크, main에 커밋·push까지. "작업 계획 세워줘", "계획서 써줘" 같은 요청에 쓴다. 조사·제안·설계 문서는 /workbench:groundwork.
+description: workbench 작업 공간의 작업(보드 이슈)에 대한 작업 계획서를 세워 records에 남긴다 — Sub-Task 식별·순서·테스트 계획, 이슈 산출물 링크, main에 커밋·push까지. "작업 계획 세워줘", "계획서 써줘" 같은 요청에 쓴다. 조사·요구사항 정의·설계 문서는 /workbench:groundwork.
 allowed-tools: Read, Grep, Glob, Write, Edit, Bash, Agent
-argument-hint: "작업명: {작업명}, 추가적인 프롬프트 [--자율]"
+argument-hint: "작업명: {작업명}, 추가적인 프롬프트"
 model: opus
 ---
 
@@ -10,7 +10,7 @@ model: opus
 
 > $ARGUMENTS
 
-인자에 `--자율` 플래그가 있으면 **자율 모드**, 없으면 수동 모드다. 이슈가 있으면 두 모드 모두 계획을 세우며 내린 결정을 `decisions.md`에 남긴다. 절차와 자율 모드에서 바뀌는 규칙은 [decision-recording.md](${CLAUDE_PLUGIN_ROOT}/references/decision-recording.md)를 따른다.
+이슈가 있는 계획은 묻지 않고 쓴다. 계획을 세우며 내린 결정은 최적안을 골라 `decisions.md`에 남기고, 담당자가 계획을 마친 뒤 평가한다. 이슈가 없는 계획은 지금처럼 묻는다. 절차는 [decision-recording.md](${CLAUDE_PLUGIN_ROOT}/references/decision-recording.md)를 따른다.
 
 # 목표
 
@@ -22,7 +22,8 @@ model: opus
 
 1. 작업을 완료하기 위한 관련 설계 문서와 작업 이슈 확인 — 설계·업무 문서는 공통 규칙 [workbench-rules.md](${CLAUDE_PLUGIN_ROOT}/references/workbench-rules.md)의 "참조할 지식과 문서" 순서로 찾는다
    - 공통 규칙 [workbench-rules.md](${CLAUDE_PLUGIN_ROOT}/references/workbench-rules.md)를 먼저 읽는다
-   - [기록 공간](#저장-위치)이 있으면 `wb find-task <task_id | 작업명>`으로 이슈를 찾고, 이슈의 산출물 목록(`outputs` — 조사·제안·설계 기록)을 먼저 읽는다
+   - [기록 공간](#저장-위치)이 있으면 `wb find-task <task_id | 작업명>`으로 이슈를 찾고, 이슈의 산출물 목록(`outputs` — 조사·요구사항·설계 기록)을 먼저 읽는다
+   - 요구사항 정의서가 있으면 Open Questions를 본다. planning이 답할 것(건너뛴 design 몫 포함)은 계획을 세우며 `D-n`으로 답하고 OQ 답 칸에 그 링크를 적는다([요구사항 정의 지침](../groundwork/stages/requirements.md#open-questions))
 2. 작업 계획 수립
    1. 하위 작업(Sub-Task) 파악. 기능의 단위는 **TDD 원칙**에 따른 커밋 가능한 단위
    2. 각 Task의 Type을 부여
@@ -69,7 +70,8 @@ model: opus
 
 # 작업 계획 작성 규칙
 
-- 계획 수립에 불확실한 내용이 있는 경우 작업을 중단하고 반드시 명확하게 확인 후 재개 할 것. 자율 모드에서는 중단하지 않고 최적안을 골라 `decisions.md`에 `D-n`으로 기록한 뒤 계속한다
+- 계획 수립에 불확실한 내용이 있으면, 이슈가 있는 계획은 중단하지 않고 최적안을 골라 `decisions.md`에 `D-n`으로 기록한 뒤 계속한다. 이슈가 없는 계획은 작업을 중단하고 반드시 명확하게 확인한 뒤 재개한다
+- 요구사항이 말하지 않았지만 구현 전에 확정해야 할 사항을 찾으면 가정으로 채우지 않고 요구사항 정의서의 Open Questions에 더한다. 정의서가 없으면 `wb new-record --to <task_id> --name requirements.md --title "<이슈 제목> 요구사항 정의"`로 Open Questions 절만 둔 정의서를 만들고 `wb link-output --kind 요구사항`으로 단다. 열린 OQ가 있으면 planning 관문을 지나지 않는다
 
 ## 문서에 반드시 표현되어야 할 내용
 

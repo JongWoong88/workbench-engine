@@ -1,6 +1,6 @@
 ---
 name: evaluate-decisions
-description: workbench 이슈 폴더 decisions.md에 담당자 평가(승인·수정·누락·제외, 영향도 수정)를 기록하고 지표를 보여 준 뒤 main에 커밋·push한다. 담당자가 대화로 평가하면 대신 적고, 담당자가 파일을 직접 고쳤으면 형식 확인과 집계만 하고 마감한다. "CMN-20 결정 평가할게", "D-3은 수정, D-5는 승인", "평가 마감해", "결정 기록 평가 끝났어" 같은 요청에 쓴다. orchestrate가 Proposal 뒤에 멈춰 기다리는 평가도 이 스킬로 한다. 결정을 기록하는 일은 단계 스킬과 orchestrate, 평가를 반영한 재작성과 이어 가기는 orchestrate.
+description: workbench 이슈 폴더 decisions.md에 담당자 평가(승인·수정·누락·제외, 영향도 수정)를 기록하고 지표를 보여 준 뒤 main에 커밋·push한다. 담당자가 대화로 평가하면 대신 적고, 담당자가 파일을 직접 고쳤으면 형식 확인과 집계만 하고 마감한다. "CMN-20 결정 평가할게", "D-3은 수정, D-5는 승인", "평가 마감해", "결정 기록 평가 끝났어" 같은 요청에 쓴다. orchestrate가 단계를 마치고 기다리는 평가(산출물 확인, 요구사항 정의서 Open Questions의 답 포함)도 이 스킬로 한다. 결정을 기록하는 일은 단계 스킬과 orchestrate, 평가를 반영한 재작성과 이어 가기는 orchestrate.
 argument-hint: "{task_id} [평가 내용 — 예: D-2 수정: …, D-4 승인, 누락: …] [마감]"
 allowed-tools: Bash(wb *), Bash(git *), Read, Edit, Grep, Glob
 ---
@@ -18,13 +18,13 @@ allowed-tools: Bash(wb *), Bash(git *), Read, Edit, Grep, Glob
 ## 1. 대상 확인
 
 1. `wb find-task <task_id> --json`. 이슈 폴더에 `decisions.md`가 없으면 멈추고 알린다.
-2. 경로를 고른다: `git -C <workbench> status --porcelain -- <decisions.md>`
+2. 경로를 고른다: `git -C <workbench> status --porcelain -- <decisions.md> <요구사항 정의서>`
    - 변경 없음 → **경로 1 대화 평가**
    - 변경 있음(담당자가 직접 고침) → **경로 2 직접 편집 후 마감**. 사람의 편집을 덮어쓰지 않는다
 
 ## 2. 경로 1 — 대화 평가
 
-1. `wb sync begin --files <decisions.md>`
+1. `wb sync begin --files <decisions.md> [<요구사항 정의서>]`
 2. 평가할 항목을 영향도 순(상 → 중, 예전 기록의 하는 마지막)으로 요약 표 그대로 보여 준다. `사용자 결정` 항목은 평가 대상이 아니라 보여 주지 않는다. 평가 값([평가 값](${CLAUDE_PLUGIN_ROOT}/references/decisions-format.md#평가-값))을 함께 안내한다. 인자에 평가 내용이 있으면 그것부터 적용한다.
 3. 담당자가 말한 대로 기록한다. 요약 표 `평가` 열과 상세 `평가:` 줄을 **둘 다** 쓴다. 집계는 요약 표만 읽는다.
    - 요약 표 `평가` 열: `승인`·`수정`·`제외(불필요)`·`제외(판정 불가)`
@@ -35,23 +35,23 @@ allowed-tools: Bash(wb *), Bash(git *), Read, Edit, Grep, Glob
    - **누락**: 담당자에게 올렸어야 할 **결정**만 누락이다. 새 `D-n`(다음 번호)을 만든다. 요약 표에 `평가 = 누락`, `채택안`은 비우고, `하네스`는 같은 단계 다른 항목의 값(없으면 `—`)을 적는다. 상세 `평가:` 줄에 정했어야 할 내용을 적는다
    - **산출물 지적**: 설계 결함·조사 누락처럼 결정이 아닌 지적은 관련 `D-n`이 있으면 그 항목의 `수정`으로, 없으면 `## 산출물 지적`에 산출물 위치와 함께 적는다
 4. `수정`·`누락` 항목마다 원인을 분류해 제안한다(형식의 [반영 기록](${CLAUDE_PLUGIN_ROOT}/references/decisions-format.md#반영-기록) 원인 표). `제외(불필요)`가 같은 유형으로 반복되면 그 유형도 한 행으로 제안한다(기록 기준을 고칠 근거). 담당자의 답대로 `## 반영 기록`에 행을 적는다. 지금 고치지 않으면 `반영 예정 — <무엇을>` 또는 `반영하지 않음 — <이유>`다.
-5. 평가 빈칸이 하나도 없으면 `평가 상태:`를 `평가 완료 (<날짜>, <평가자>)`로 바꾼다. 빈칸이 남았으면 `평가 전`으로 둔다.
-6. `wb decision-stats --task <task_id> --check`. 오류는 형식만 고치고(내용은 담당자에게 묻는다) 다시 실행한다.
-7. `wb lint --files <decisions.md>` → `wb sync commit --files <decisions.md> --message "docs: <task_id> 결정 평가 (<task_id>)"`
+5. 이번 단계 산출물(이슈 `outputs` 중 `진행:`의 마지막 단계 문서)의 목록을 보이고 담당자의 확인을 받는다. 결정이 있든 없든 받는다. 지적이 있으면 `## 산출물 지적`에 적는다(다음 `orchestrate` 실행이 다시 쓴다).
+6. 요구사항 정의서에 답이 빈 Open Questions가 있으면 답할 주체와 관계없이 보인다. 담당자가 전한 답(다른 팀의 답 포함)을 그 OQ의 답 칸에 날짜와 함께 적는다. 범위 밖으로 돌리면 그렇게 적어 닫는다. 답하지 않은 OQ는 비워 둔다.
+7. 평가 빈칸이 하나도 없고 담당자가 산출물을 확인했으면 `평가 상태:`를 `평가 완료 (<날짜>, <평가자>)`로 바꾼다. 아니면 `평가 전`으로 둔다.
+8. `wb decision-stats --task <task_id> --check`. 오류는 형식만 고치고(내용은 담당자에게 묻는다) 다시 실행한다.
+9. `wb lint --files <decisions.md> [<요구사항 정의서>]` → `wb sync commit --files <decisions.md> [<요구사항 정의서>] --message "docs: <task_id> 결정 평가 (<task_id>)"`
 
 ## 3. 경로 2 — 직접 편집 후 마감
 
 `wb sync begin`을 부르지 않는다. 대상 파일이 바뀌어 있어 `SYNC-DIRTY-TARGET`으로 거부되기 때문이다.
 
 1. `wb decision-stats --task <task_id> --check`. 오류가 있으면 고치지 말고 위치와 내용을 담당자에게 보이고 멈춘다. 담당자가 고친 뒤 다시 요청한다.
-2. 평가 빈칸이 없는데 `평가 상태:`가 `평가 전`이면, 담당자에게 확인받아 `평가 완료`로 바꾼다.
+2. 평가 빈칸이 없는데 `평가 상태:`가 `평가 전`이면, 이번 단계 산출물을 확인했는지 담당자에게 확인받아 `평가 완료`로 바꾼다. 요구사항 정의서를 직접 고쳤으면(OQ 답 등) 그 파일도 이 경로로 함께 마감한다.
 3. `수정`·`누락` 중 `## 반영 기록`에 행이 없는 항목을 알리고, 경로 1의 4번처럼 원인을 묻는다.
-4. `wb lint --files <decisions.md>` → `wb sync commit --files <decisions.md> --message "docs: <task_id> 결정 평가 (<task_id>)"`. `sync commit`이 원격 변경 때문에 거부하면 멈추고 알린다.
+4. `wb lint --files <decisions.md> [<요구사항 정의서>]` → `wb sync commit --files <decisions.md> [<요구사항 정의서>] --message "docs: <task_id> 결정 평가 (<task_id>)"`. `sync commit`이 원격 변경 때문에 거부하면 멈추고 알린다.
 
 ## 4. 보고
 
 - `wb decision-stats --task <task_id>` 결과(평가 완료일 때). 평가 전이면 남은 빈칸 수
 - 반영 기록 중 `반영 예정` 항목
-- 다음 할 일: `decisions.md`의 `진행:` 줄로 고른다
-  - `진행:`에 `planning`이 없다(proposal 뒤 평가 관문에서 멈춘 이슈): 평가 빈칸이 남았으면 마저 평가해야 이어 갈 수 있다고 알린다. 빈칸이 없으면 `/workbench:orchestrate <task_id>`를 다시 실행해 설계·계획으로 이어 가라고 안내한다. 수정·누락이 있으면 그 실행이 제안서부터 고쳐 쓴다
-  - `진행:`에 `planning`이 있다: 반영되지 않은 수정·누락·산출물 지적이 있으면 `/workbench:orchestrate <task_id>`를 다시 실행해 산출물을 재작성한다. 계획이 승인됐으면 child 이슈를 만들지 담당자에게 묻는다(만드는 것은 `new-task`)
+- 다음 할 일: `/workbench:orchestrate <task_id>`를 다시 실행한다. 반영되지 않은 수정·누락·산출물 지적이 있으면 그 실행이 해당 단계부터 다시 쓰고, 없으면 다음 단계로 간다. `진행:`에 `planning`이 있고 열린 Open Questions가 없으면 계획이 승인된 것이다 — child 이슈를 만들지 담당자에게 묻는다(만드는 것은 `new-task`)
