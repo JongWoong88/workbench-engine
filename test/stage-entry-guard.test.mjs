@@ -87,7 +87,7 @@ test('판정 G-1~G-6', () => {
   assert.deepEqual(judge({ ...base, skill: 'workbench:plan', columns: [] }), { result: 'pass', rule: 'G-4', error: 'unknown-column' });
   assert.equal(judge({ ...base, skill: 'workbench:groundwork', marks: ['KEYA-1'] }).rule, 'G-5');
   assert.equal(judge({ ...base, skill: 'workbench:groundwork', marks: ['*'] }).rule, 'G-5');
-  for (const column of ['backlog', 'on-hold', 'discovery', 'proposal', 'design', 'planning']) {
+  for (const column of ['backlog', 'on-hold', 'discovery', 'requirements', 'design', 'planning']) {
     assert.deepEqual(judge({ ...base, skill: 'workbench:groundwork', column, marks: ['KEYA-9'] }), { result: 'deny', rule: 'G-6' });
   }
 });

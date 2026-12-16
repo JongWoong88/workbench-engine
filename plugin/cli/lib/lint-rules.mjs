@@ -21,7 +21,7 @@ import { Rejection } from './report.mjs';
 /** LF를 강제하는 확장자 (.gitattributes와 EOL-CRLF 검사 대상) */
 const EOL_EXTS = ['md', 'yml', 'mjs', 'js', 'html', 'css'];
 
-const KIND_BY_PREFIX = [['discovery', '조사'], ['proposal', '제안'], ['policy', '정책'], ['decision', '결정'], ['design', '설계'], ['plan', '작업계획'], ['review', '검토'], ['verification', '검증'], ['qa', 'QA']];
+const KIND_BY_PREFIX = [['discovery', '조사'], ['requirements', '요구사항'], ['policy', '정책'], ['decision', '결정'], ['design', '설계'], ['plan', '작업계획'], ['review', '검토'], ['verification', '검증'], ['qa', 'QA']];
 
 const lineAt = (text, idx) => text.slice(0, idx).split('\n').length;
 

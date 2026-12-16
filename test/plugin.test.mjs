@@ -122,6 +122,15 @@ test('orchestrate: proposal 필수 조건의 판정 명령이 decision-stats 출
   assert.match(cmd, /open: openItems/);
 });
 
+test('board.yml: 단계 컬럼은 discovery → requirements → design → planning이고 proposal이 없다', () => {
+  const yml = fs.readFileSync(path.join(PLUGIN, 'board.yml'), 'utf8');
+  const ids = [...yml.matchAll(/^\s*- id: ([a-z-]+)/gm)].map((m) => m[1]);
+  assert.ok(!ids.includes('proposal'), 'proposal 컬럼');
+  const stages = ids.filter((id) => ['discovery', 'requirements', 'design', 'planning'].includes(id));
+  assert.deepEqual(stages, ['discovery', 'requirements', 'design', 'planning']);
+  assert.match(yml, /columns: \[backlog, discovery, requirements, design, planning, in-progress\]/);
+});
+
 test('스킬·README: 단계 진입 가드를 안내한다', () => {
   const read = (...p) => fs.readFileSync(path.join(PLUGIN, ...p), 'utf8');
   assert.match(read('skills', 'orchestrate', 'SKILL.md').split('\n')[2], /stage-entry-guard/, 'description');

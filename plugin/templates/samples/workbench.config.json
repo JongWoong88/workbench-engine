@@ -1,5 +1,5 @@
 {
-  "formatVersion": 3,
+  "formatVersion": 4,
   "host": {
     "type": "gitlab",
     "web": "https://gitlab.example.com"

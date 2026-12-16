@@ -13,7 +13,7 @@ const USAGE = `사용법: wb link-output --task <task_id> --kind <구분> --path
   --kind   워크플로 단계: 조사, 제안, 정책, 결정, 설계, 작업계획, 검토, 검증, QA 등
   --path   workbench 기준(records/...), 절대경로, 또는 현재 폴더 기준 경로
   --title  받기는 하지만 쓰지 않는다. 화면의 제목은 문서 프론트매터 title에서 읽는다`;
-const KINDS = ['조사', '제안', '정책', '결정', '설계', '작업계획', '검토', '검증', 'QA'];
+const KINDS = ['조사', '요구사항', '정책', '결정', '설계', '작업계획', '검토', '검증', 'QA'];
 
 run(async () => {
   const { values } = args({ task: { type: 'string' }, kind: { type: 'string' }, path: { type: 'string' }, desc: { type: 'string' }, title: { type: 'string' } }, USAGE, { positionals: false });

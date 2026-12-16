@@ -3,7 +3,7 @@
 import { parseFrontmatter } from './workbench.mjs';
 import { parseHeading, blankCode } from './model/markdown.mjs';
 
-export const STAGES = ['discovery', 'proposal', 'design', 'planning'];
+export const STAGES = ['discovery', 'requirements', 'design', 'planning'];
 // '하'는 2026-10-30 이전 기록을 읽기 위해서만 받는다. 새 기록은 상·중만 쓴다
 export const IMPACTS = ['상', '중', '하'];
 // '사용자 결정'은 수동 모드에서 사용자가 답한 결정이다. agent의 선택이 아니라 지표에서 뺀다
@@ -118,7 +118,7 @@ function tally(items) {
 }
 
 /**
- * 평가가 빈 항목. 평가 상태와 관계없이 낸다. orchestrate가 proposal을 건너뛸 수 있는지 판정할 때 쓴다.
+ * 평가가 빈 항목. 평가 상태와 관계없이 낸다. 평가 대기 보고에 쓴다.
  * 순서는 요약 표 순서다. 영향도는 담당자 값(`중→상`의 `상`)이다.
  * @param {ReturnType<typeof parseDecisions>} p
  * @returns {{id:string, stage:string, impact:string|null}[]}

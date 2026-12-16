@@ -12,13 +12,13 @@ const HEADER = '| D | 단계 | 결정할 것 | 채택안 | 영향도 | 평가 | 
 const EVALUATED = `${FM()}# Alpha task 결정 기록
 
 평가 상태: 평가 완료 (2026-11-02, 담당자)
-진행: discovery, proposal, design, planning
+진행: discovery, requirements, design, planning
 
 ## 요약
 
 ${HEADER}| D-1 | discovery | 조사 범위에 배치를 넣는가 | 넣는다 | 중 | 승인 | aaaaaaa |
-| D-2 | proposal | 당일을 포함하는가 | 포함 | 중→상 | 수정 | aaaaaaa |
-| D-3 | proposal | 문구를 누가 정하는가 |  | 상 | 누락 | aaaaaaa |
+| D-2 | requirements | 당일을 포함하는가 | 포함 | 중→상 | 수정 | aaaaaaa |
+| D-3 | requirements | 문구를 누가 정하는가 |  | 상 | 누락 | aaaaaaa |
 | D-4 | design | 캐시를 쓰는가 | 쓴다 | 하 | 승인 | bbbbbbb |
 | D-5 | planning | 테스트를 나누는가 | 나눈다 | 하 | 수정 | bbbbbbb |
 
@@ -67,9 +67,9 @@ test('parse: 머리 두 줄, 요약 표, 상세의 다시 만든 단계를 읽�
   const p = parseDecisions(EVALUATED);
   assert.equal(p.status.state, '평가 완료');
   assert.equal(p.status.date, '2026-11-02');
-  assert.deepEqual(p.progress, ['discovery', 'proposal', 'design', 'planning']);
+  assert.deepEqual(p.progress, ['discovery', 'requirements', 'design', 'planning']);
   assert.equal(p.items.length, 5);
-  assert.deepEqual(p.items[1], { id: 'D-2', stage: 'proposal', question: '당일을 포함하는가', choice: '포함', impact: '상', impactOriginal: '중', evaluation: '수정', harness: 'aaaaaaa', line: p.items[1].line });
+  assert.deepEqual(p.items[1], { id: 'D-2', stage: 'requirements', question: '당일을 포함하는가', choice: '포함', impact: '상', impactOriginal: '중', evaluation: '수정', harness: 'aaaaaaa', line: p.items[1].line });
   assert.deepEqual(p.details.get('D-2').redone, ['design', 'planning']);
   assert.deepEqual(p.problems, []);
 });
@@ -144,9 +144,18 @@ test('parse: 열이 모자란 표와 허용되지 않은 값은 줄 번호와 �
   assert.ok(p.problems.every((x) => Number.isInteger(x.line)));
 });
 
+test('check: v2는 옛 단계 값 proposal을 읽지 않는다(요약 표와 진행 줄 모두 형식 오류)', () => {
+  const old = EVALUATED
+    .replace('진행: discovery, requirements, design, planning', '진행: discovery, proposal, design, planning')
+    .replace('| D-2 | requirements |', '| D-2 | proposal |');
+  const msgs = checkDecisions(parseDecisions(old)).map((e) => e.message).join('\n');
+  assert.match(msgs, /D-2 단계 값 'proposal'/);
+  assert.match(msgs, /진행 줄의 'proposal'/);
+});
+
 test('check: 요약 표와 상세 불일치, 중복 결정 키, 산출물의 없는 D-n, 순서가 틀린 진행 줄을 잡는다', () => {
   const broken = EVALUATED
-    .replace('진행: discovery, proposal, design, planning', '진행: proposal, discovery')
+    .replace('진행: discovery, requirements, design, planning', '진행: requirements, discovery')
     .replace('| D-5 | planning | 테스트를 나누는가 |', '| D-5 | design | 캐시를 쓰는가 |')
     .replace('### D-4 캐시를 쓰는가', '### D-9 캐시를 쓰는가');
   const errors = checkDecisions(parseDecisions(broken), {
@@ -219,11 +228,11 @@ test('decision-stats: --task로 좁히고 --by harness로 나눈다', () => {
 
 test('decision-stats --check: 형식 오류가 있으면 종료 코드 1과 파일·줄을 준다', () => {
   assert.equal(cli(fx, 'decision-stats', ['--check']).code, 0);
-  fx.write('records/alpha/KEYA-3/proposal.md', '본문 ([D-4](decisions.md#d-4))\n');
+  fx.write('records/alpha/KEYA-3/requirements.md', '본문 ([D-4](decisions.md#d-4))\n');
   const r = cli(fx, 'decision-stats', ['--check', '--task', 'KEYA-3'], { json: true });
   assert.equal(r.code, 1);
   // 링크 위반은 링크가 있는 산출물의 파일·줄로 낸다
-  assert.equal(r.json.errors[0].file, 'records/alpha/KEYA-3/proposal.md');
+  assert.equal(r.json.errors[0].file, 'records/alpha/KEYA-3/requirements.md');
   assert.equal(r.json.errors[0].line, 1);
   assert.match(r.json.errors[0].message, /D-4/);
 });
