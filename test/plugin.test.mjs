@@ -112,23 +112,24 @@ test('hooks.json: 단계 진입 가드를 Skill PreToolUse와 UserPromptExpansio
   }
 });
 
-test('orchestrate: proposal 필수 조건의 판정 명령이 decision-stats 출력 필드와 같다', () => {
-  const body = fs.readFileSync(path.join(PLUGIN, 'skills', 'orchestrate', 'SKILL.md'), 'utf8');
-  assert.match(body, /wb decision-stats --task <task_id> --json/);
-  for (const field of ['`pending`', '`issues`', '`open`', '`stage`', '`impact`']) assert.ok(body.includes(field), field);
-  const src = fs.readFileSync(path.join(PLUGIN, 'cli', 'lib', 'decisions.mjs'), 'utf8');
-  assert.match(src, /map\(\(\{ id, stage, impact \}\) => \(\{ id, stage, impact \}\)\)/, 'open 항목의 필드 이름');
-  const cmd = fs.readFileSync(path.join(PLUGIN, 'cli', 'decision-stats.mjs'), 'utf8');
-  assert.match(cmd, /open: openItems/);
+test('단계 진행: orchestrate·규칙·단계 스킬·결정 기록 문서에 옛 단계(proposal)와 --자율이 없다', () => {
+  const files = [
+    ...['orchestrate', 'groundwork', 'plan', 'evaluate-decisions'].flatMap((s) => walk(path.join(PLUGIN, 'skills', s))),
+    ...walk(path.join(PLUGIN, 'references')),
+  ].filter((f) => f.endsWith('.md'));
+  const bad = [];
+  for (const f of files) {
+    fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
+      if (/--자율|\bproposal\b(?!-review)/.test(l)) bad.push(`${path.relative(PLUGIN, f)}:${i + 1}: ${l.trim().slice(0, 80)}`);
+    });
+  }
+  assert.deepEqual(bad, []);
 });
 
-test('board.yml: 단계 컬럼은 discovery → requirements → design → planning이고 proposal이 없다', () => {
-  const yml = fs.readFileSync(path.join(PLUGIN, 'board.yml'), 'utf8');
-  const ids = [...yml.matchAll(/^\s*- id: ([a-z-]+)/gm)].map((m) => m[1]);
-  assert.ok(!ids.includes('proposal'), 'proposal 컬럼');
-  const stages = ids.filter((id) => ['discovery', 'requirements', 'design', 'planning'].includes(id));
-  assert.deepEqual(stages, ['discovery', 'requirements', 'design', 'planning']);
-  assert.match(yml, /columns: \[backlog, discovery, requirements, design, planning, in-progress\]/);
+test('orchestrate: 단계 순서와 할 일 표(RN-1~RN-7)를 둔다', () => {
+  const body = fs.readFileSync(path.join(PLUGIN, 'skills', 'orchestrate', 'SKILL.md'), 'utf8');
+  for (let n = 1; n <= 7; n++) assert.match(body, new RegExp(`<a id="RN-${n}"></a>RN-${n}`), `RN-${n}`);
+  for (const stage of ['discovery', 'requirements', 'design', 'planning']) assert.match(body, new RegExp(`^\\| ${stage} \\|`, 'm'), stage);
 });
 
 test('스킬·README: 단계 진입 가드를 안내한다', () => {
