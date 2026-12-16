@@ -31,7 +31,7 @@ workbench is a Claude Code plugin for achieving AI-DLC (AI-Driven Development Li
 
 ## Goals
 
-AI-DLC is a way of working where AI leads research, proposals, design, and planning, and humans verify and approve at each important decision. To support it, workbench aims for the following.
+AI-DLC is a way of working where AI leads research, requirements, design, and planning, and humans verify and approve at each important decision. To support it, workbench aims for the following.
 
 1. Improve agents step by step through a feedback loop
 2. Monitor agent work at a glance
@@ -47,7 +47,7 @@ Working the AI-DLC way soon surfaces a set of problems.
 |---|---|
 | Knowledge and history are lost when the chat ends | Every stage leaves a record document, linked to the issue. The next session, or a teammate, picks up where it left off |
 | Decisions the AI made on its own are hard to track | Only those decisions go into a per-issue `decisions.md`, and the owner evaluates them |
-| Implementation starts without enough context | Go through the stages the work needs from research → proposal → design → plan, with a human check at each stage |
+| Implementation starts without enough context | Go through the stages the work needs from research → requirements → design → plan, with a human check at each stage |
 | There's no single view of work status | All projects' work is collected in one docs repo and shown on one board |
 | Work and its outputs aren't connected | The issue `board/tasks/{task_id}.md`, the record folder `records/{project}/{task_id}/`, and the branch `{type}/{task_id}` all share one task_id |
 | Output formats are inconsistent | One set of format rules, enforced by `wb lint`, a pre-commit check, and the docs repo's CI |
@@ -82,7 +82,7 @@ docs-repo/
 ├── board/tasks/APP-123.md          issue: column, author, assignee, outputs, history
 ├── records/app/APP-123/            per-issue records
 │   ├── discovery.md
-│   ├── proposal.md
+│   ├── requirements.md
 │   ├── design-*.md
 │   ├── plan-*.md
 │   └── decisions.md                agent decisions and owner evaluations
@@ -94,7 +94,7 @@ docs-repo/
 
 | Component | Description |
 |---|---|
-| Skills | Create, update, and archive issues; stage records (research, proposal, design, plan); autonomous runs and decision evaluation; three-perspective proposal review; repository documentation; first-time setup. See the [workflow](#workflow) table for which skill maps to which stage |
+| Skills | Create, update, and archive issues; stage records (research, requirements, design, plan); stage-by-stage runs and decision evaluation; three-perspective review of requirements and proposals; repository documentation; first-time setup. See the [workflow](#workflow) table for which skill maps to which stage |
 | `wb` command | **A command for agents.** Issues task_ids, creates issues and records, links outputs, runs checks, commits and pushes the docs repo, and runs the board. Humans just ask the agent. To use it in your own terminal, [install it separately](plugin/README.md#터미널에서-wb-직접-쓰기) |
 | Local board | Reads the docs repo clone and serves a kanban board on `127.0.0.1`. No server, no auth. If enabled, it starts with your Claude Code session and stops when all sessions end |
 | Checks | Format checks (`wb lint`) run in a pre-commit hook and in the docs repo's CI |
@@ -107,30 +107,29 @@ The plugin doesn't change how agents behave in work unrelated to workbench. What
 ```mermaid
 flowchart LR
   B[📋 Backlog] --> D[🔍 Discovery]
-  D --> P[🤝 Proposal]
-  P -->|after evaluation| S[📐 Design]
-  D -. no decisions for a human .-> S
-  S --> L[📝 Planning]
+  D -->|after evaluation| R[🎯 Requirements]
+  R -->|after evaluation| S[📐 Design]
+  D -. requirements already clear .-> S
+  S -->|after evaluation| L[📝 Planning]
   B -. skip when small .-> L
-  L -->|child issues| I[🏃 In Progress]
+  L -->|child issues after plan approval| I[🏃 In Progress]
   I --> X[✅ Done]
-  L -. evaluate .-> E{{Owner evaluation<br>decisions.md}}
-  E -. revised decisions .-> D
 ```
 
 | Stage | What happens | Skill | What's left behind |
 |---|---|---|---|
 | Create issue | Put the work on the board. A task_id is issued | `new-task` | `board/tasks/APP-123.md` |
 | 🔍 Discovery | Investigate the current state from code, config, and data; review requirements | `groundwork` | `discovery.md` |
-| 🤝 Proposal | Compare the current approach with alternatives and propose one. Optionally review it separately from business, technical, and UX perspectives | `groundwork`, `proposal-review` | `proposal.md`, review report |
-| 📐 Design | Write policy and technical design, plus decision records (ADRs) | `groundwork` | `design-*.md` |
+| 🎯 Requirements | From the issue and the research, define scope, functional and non-functional requirements, and the questions to settle before implementation (Open Questions). Every assumption made while interpreting the requirements is recorded as a decision; anything the requirements don't say becomes a question, not an assumption. Optionally review it separately from business, technical, and UX perspectives | `groundwork`, `proposal-review` | `requirements.md`, review report |
+| 📐 Design | Compare solution options, then write policy and technical design, plus decision records (ADRs) | `groundwork` | `design-*.md` |
 | 📝 Planning | Lay out sub-tasks, order, and a test plan | `plan` | `plan-*.md` |
-| Autonomous run | Pick only the stages needed and run through Planning. Decisions a human should have made are recorded instead of asked. Columns move along with the stages. If Proposal is used, the run stops there; once the owner evaluates the decisions, run it again to continue to Design and Planning | `orchestrate` | `decisions.md` |
-| Evaluation | The owner marks each decision approved, revised, missed, or excluded. Rerun `orchestrate` afterwards to continue from where it stopped; if anything was revised, it first rewrites the affected documents | `evaluate-decisions` | Evaluations and metrics |
+| Stage run | Pick the next stage the issue needs, write that one stage, and stop. It doesn't ask during the stage; decisions a human should have made are recorded instead. The column moves to that stage. Planning is always written; the other stages depend on the size of the issue | `orchestrate` | `decisions.md` |
+| Evaluation | After each stage, the owner checks its outputs and marks each decision approved, revised, missed, or excluded. Outputs are checked even when there are no decisions. Open questions in the requirements are answered here too. Rerun `orchestrate` afterwards to go to the next stage; if anything was revised, missed, or flagged in the outputs, it first rewrites from that stage | `evaluate-decisions` | Evaluations and metrics |
 | 🏃 In Progress | Once the plan is approved, turn sub-tasks into child issues and develop on the `{type}/{task_id}` branch | `new-task`, `update-task` | Branches, commits |
 | ✅ Done | Move to done. Anything still valid long-term moves into the project repo's living docs. Finished issues get archived | `update-task`, `documentation`, `archive-task` | Living docs |
 
-- Not every issue goes through every stage. A copy fix goes straight to Planning, and Proposal is skipped when there's nothing for a human to decide
+- Not every issue goes through every stage. A copy fix goes straight to Planning, and Requirements is skipped when the issue already states the behavior to change and how to check it
+- While an open question in the requirements is unanswered, the stage it blocks isn't written and the plan isn't approved
 - Skills that change the board act only when a human asks. Asking for `orchestrate` includes moving that issue's columns
 - When a skill finishes, it commits and pushes only the files it changed to the docs repo's default branch. Others see it on their next fetch (every 30 seconds by default)
 
@@ -144,16 +143,23 @@ AI:  Issued APP-124.
      ✓ board/tasks/APP-124.md  (📋 Backlog)
      Branch name: hotfix/APP-124. Committed and pushed.
 
-You: Take APP-124 all the way to a plan
-AI:  Sized it up: going Discovery → Planning, skipping Proposal and Design.
+You: Move APP-124 forward
+AI:  Investigated the current state first. It's small, so Requirements and Design are skipped; Planning is next.
      ✓ records/app/APP-124/discovery.md     current-state investigation
-     ✓ records/app/APP-124/plan-login.md    sub-tasks, order, test plan
-     ✓ records/app/APP-124/decisions.md     3 decisions a human should have made
-     Moved the issue to 📝 Planning. Please review decisions.md.
+     ✓ records/app/APP-124/decisions.md     1 decision a human should have made
+     Moved the issue to 🔍 Discovery. Please review the research and the decision.
 
-You: Evaluating APP-124 decisions. D-2 revised: only customer support can unlock accounts. Approve the rest
-AI:  Recorded. 2 approved · 1 revised
-     A decision was revised. Run it again and I'll rewrite the affected documents.
+You: Research looks good. Approve D-1
+AI:  Recorded. 1 approved. Run it again and I'll write the plan.
+
+You: Continue APP-124
+AI:  ✓ records/app/APP-124/plan-login.md    sub-tasks, order, test plan
+     ✓ records/app/APP-124/decisions.md     2 decisions a human should have made
+     Moved the issue to 📝 Planning. Please review the plan and the decisions.
+
+You: Plan looks good. D-2 revised: only customer support can unlock accounts. Approve D-3
+AI:  Recorded. 1 approved · 1 revised
+     A decision was revised. Run it again and I'll rewrite the plan.
 
 You: Open the board
 AI:  Running at http://127.0.0.1:47800/
@@ -162,13 +168,13 @@ AI:  Running at http://127.0.0.1:47800/
 <details>
 <summary><strong>What <code>decisions.md</code> looks like</strong></summary>
 
-The agent doesn't stop to ask in the middle of a stage. Instead it collects the choices a lead would have said "you should have asked me about." An issue that goes through Proposal doesn't move on to Design until those decisions are evaluated. The owner reads just this table and marks each one approved, revised, missed, or excluded.
+The agent doesn't stop to ask in the middle of a stage. Instead it collects the choices a lead would have said "you should have asked me about," along with every assumption it made while interpreting the requirements. Each stage moves on only after the owner evaluates them. The owner reads just this table and marks each one approved, revised, missed, or excluded.
 
 ```markdown
 | D | Stage | Decision | Chosen | Impact | Evaluation |
 |---|---|---|---|---|---|
-| D-1 | proposal | Does the refund window include the payment day? | Yes | med→high | revised |
-| D-2 | proposal | Who decides the refund notice email wording? | | high | missed |
+| D-1 | requirements | Does the refund window include the payment day? | Yes | med→high | revised |
+| D-2 | requirements | Who decides the refund notice email wording? | | high | missed |
 | D-3 | design | Expose refund status to the settlement batch too? | Yes | med | approved |
 ```
 
@@ -206,7 +212,7 @@ The agent follows `/workbench:setup`: it asks for what it needs, shows you the v
 
 > 🤖 Make a workbench issue for investigating the login failures. Type: hotfix
 >
-> 🤖 Take APP-123 all the way to a plan
+> 🤖 Move APP-123 forward
 >
 > 🤖 Open the board
 
@@ -221,7 +227,7 @@ The board is a read-only view of the issue files in the docs repo. To move a col
 | State | Columns | Meaning |
 |---|---|---|
 | Waiting | 📋 Backlog, 🧊 On Hold | Not started yet, or paused |
-| Active | 🔍 Discovery, 🤝 Proposal, 📐 Design, 📝 Planning, 🏃 In Progress | The stage currently in progress. The start time is stamped on first entry |
+| Active | 🔍 Discovery, 🎯 Requirements, 📐 Design, 📝 Planning, 🏃 In Progress | The stage currently in progress. The start time is stamped on first entry |
 | Closed | ✅ Done, 🗑️ Dropped | Finished or abandoned. The completion time is stamped on entry, and the issue's record folder is frozen |
 
 Pick the "진행 현황" (in progress) view at the top to see only Backlog through In Progress. Archived issues appear only when "보관 이슈 보기" (show archived) is on.
@@ -315,7 +321,7 @@ All linked documents are in Korean.
 
 | If you want to know | Read |
 |---|---|
-| Install, setup, config files, board, updates, troubleshooting | [plugin/README.md](plugin/README.md) |
+| Install, setup, config files, board, updates, moving to v2, troubleshooting | [plugin/README.md](plugin/README.md) |
 | What to say for each skill | [plugin/README.md — usage](plugin/README.md#쓰는-법) |
 | Canonical format for issues, records, mapping table, settings, lint | [workbench-format.md](plugin/references/workbench-format.md) |
 | Rules skills follow (permissions, commit procedure) | [workbench-rules.md](plugin/references/workbench-rules.md) |
@@ -325,7 +331,9 @@ All linked documents are in Korean.
 
 ## Versioning and compatibility
 
-Updates within npm `1.x` are backward compatible: checks, the board, and skills keep working without changes to your docs repo. If your docs repo uses a newer format than the engine, `wb` tells you to update and stops.
+Updates within the same major version (2.x) are backward compatible: checks, the board, and skills keep working without changes to your docs repo. If your docs repo uses a newer format than the engine, `wb` tells you to update and stops.
+
+A new major version requires a one-time migration of the docs repo. For a docs repo used with 1.x, follow [moving to v2](plugin/README.md#v2로-옮기기) (Korean).
 
 ## License
 

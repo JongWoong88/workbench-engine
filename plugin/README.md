@@ -19,7 +19,7 @@
 
 | 한다 | 하지 않는다 |
 |---|---|
-| 보드 이슈 생성·수정·보관 스킬, 기록 문서(조사·제안·설계·작업 계획·검토) 스킬, 산출물 링크와 커밋·push | 도구 실행을 막거나 바꾸는 훅(예외: 켠 PC에서 workbench 단계 스킬 진입만 막는 [단계 진입 가드](#단계-진입-가드-실험), 기본 off), 출력 스타일, MCP 서버, 기본 에이전트 교체 — 다른 프로젝트에서의 에이전트 동작은 바꾸지 않는다 |
+| 보드 이슈 생성·수정·보관 스킬, 기록 문서(조사·요구사항 정의·설계·작업 계획·검토) 스킬, 산출물 링크와 커밋·push | 도구 실행을 막거나 바꾸는 훅(예외: 켠 PC에서 workbench 단계 스킬 진입만 막는 [단계 진입 가드](#단계-진입-가드-실험), 기본 off), 출력 스타일, MCP 서버, 기본 에이전트 교체 — 다른 프로젝트에서의 에이전트 동작은 바꾸지 않는다 |
 | 명령 진입점 `wb` (허용된 workbench 명령만 실행) | 사용자 설정 변경, 전역 패키지 설치(요청할 때만 에이전트가 한다) |
 | 세션 시작 훅([`hooks/session-context.mjs`](hooks/session-context.mjs)) — `wb`와 규칙 문서의 위치, 문서 저장소 위치, task_id 접두사를 세션 컨텍스트에 싣는다. 문서 저장소가 정해지지 않았으면 구성하라고 알린다. [보드 자동 실행](#세션과-함께-자동으로-띄우기)을 켰으면 보드를 띄우고, [단계 진입 가드](#단계-진입-가드-실험)를 켰으면 안내 한 줄을 더한다 | 규칙 본문을 싣는 것 — 안내와 경로만 싣는다 |
 | 세션 종료 훅([`hooks/session-end.mjs`](hooks/session-end.mjs)) — 끝난 세션의 보드 자동 실행 기록과 단계 진입 가드의 진입 표시를 지운다 | 그 밖의 세션 종료 처리 |
@@ -115,7 +115,7 @@ wb config get                                                          # 서비�
 
 | 키 | 뜻 | 생략하면 |
 |---|---|---|
-| `formatVersion` | 문서 저장소가 따르는 형식 버전. 엔진보다 높으면 `wb`가 갱신을 안내하고 멈춘다 | 1 |
+| `formatVersion` | 문서 저장소가 따르는 형식 버전. 엔진보다 높으면 `wb`가 갱신을 안내하고 멈춘다. 4보다 낮으면(1.x 형식) [v2로 옮기기](#v2로-옮기기)를 안내하고 멈춘다 | 1 |
 | `host.type` | `gitlab` 또는 `github`. 보드의 코드·파일 링크 형식 | 링크를 만들지 않는다 |
 | `host.web` | 호스트 웹 주소. GitLab이면 필요하다 | GitHub면 `https://github.com` |
 | `repo` | 호스트에서 문서 저장소의 경로(예: `group/docs`). 보드의 파일 링크에 쓴다 | 파일 링크가 없다 |
@@ -154,7 +154,7 @@ common	CMN	-	-
 | 저장소 하나만 다른 폴더에 둠 | `wb config set repo-path <projects.tsv의 논리 경로> <폴더>` | `repoPaths` (논리 경로 → 폴더) |
 | 문서 저장소의 git 원격 이름이 `origin`이 아님 | `wb config set remote <이름>` | `remote` |
 | 세션이 시작되면 보드를 띄우고 세션이 모두 끝나면 끄기([자세히](#세션과-함께-자동으로-띄우기)) | `wb config set board-autostart on` | `boardAutostart` (기본 `false`) |
-| 이슈의 조사·제안·설계·계획 진입을 `orchestrate`로 한정하기([자세히](#단계-진입-가드-실험)) | `wb config set stage-entry-guard on` | `stageEntryGuard` (기본 `false`) |
+| 이슈의 조사·요구사항·설계·계획 진입을 `orchestrate`로 한정하기([자세히](#단계-진입-가드-실험)) | `wb config set stage-entry-guard on` | `stageEntryGuard` (기본 `false`) |
 | 지금 값과 출처, 이 PC에 없는 서비스 저장소 | `wb config get` | — |
 | 값 지우기 | `wb config unset <키>` | — |
 
@@ -192,7 +192,7 @@ common	CMN	-	-
 
 ## 단계 진입 가드 (실험)
 
-`wb config set stage-entry-guard on`(또는 에이전트에게 "단계 진입 가드 켜 줘")을 하면, 이 PC의 세션에서 이슈의 조사·제안·설계·계획 문서를 쓸 때 `/workbench:orchestrate`를 거치게 한다. `orchestrate`는 단계마다 이슈를 그 컬럼으로 옮기고 결정을 `decisions.md`에 남긴다. 기본은 꺼져 있다.
+`wb config set stage-entry-guard on`(또는 에이전트에게 "단계 진입 가드 켜 줘")을 하면, 이 PC의 세션에서 이슈의 조사·요구사항·설계·계획 문서를 쓸 때 `/workbench:orchestrate`를 거치게 한다. `orchestrate`는 실행 한 번에 단계 하나를 쓰고, 이슈를 그 컬럼으로 옮기고 결정을 `decisions.md`에 남긴 뒤 담당자 평가를 기다린다. 기본은 꺼져 있다.
 
 - 막는 것: 그 세션에서 `orchestrate`를 거치지 않은 이슈의 `workbench:groundwork`·`workbench:plan` 진입. 에이전트가 부르면 에이전트에게 `orchestrate`로 이어 가라는 사유가, 사람이 `/workbench:groundwork …`를 입력하면 사람에게 안내가 보인다
 - 막지 않는 것: task_id가 없는 기록(이슈 없는 기록), 보드에 없는 task_id, 컬럼이 `in-progress` 이후인 이슈(구현 중·후 기록), 그 밖의 모든 스킬·도구
@@ -209,11 +209,11 @@ common	CMN	-	-
 | `/workbench:new-task` | "이 작업 workbench 이슈로 만들어 줘. 유형은 feature" |
 | `/workbench:update-task` | "APP-123 design으로 옮겨 줘", "완료 처리해", "제목 바꿔 줘" |
 | `/workbench:archive-task` | "끝난 이슈 APP-120 보관해 줘" |
-| `/workbench:groundwork` | "APP-123 현황 조사해서 정리해 줘", "제안서 써 줘", "설계 초안 써 줘" |
+| `/workbench:groundwork` | "APP-123 현황 조사해서 정리해 줘", "요구사항 정의서 써 줘", "설계 초안 써 줘" |
 | `/workbench:plan` | "APP-123 작업 계획 세워 줘" |
-| `/workbench:orchestrate` | "APP-123 계획까지 자동으로 진행해 줘" — 필요한 단계만 골라 Planning까지 진행하고, 결정은 이슈 폴더 `decisions.md`에 남긴다. 제안 단계를 거치면 담당자가 결정을 평가할 때까지 멈춘다 |
+| `/workbench:orchestrate` | "APP-123 진행해 줘" — 다음에 필요한 단계 하나(조사·요구사항·설계·계획 중)를 쓰고 멈춘다. 결정은 이슈 폴더 `decisions.md`에 남긴다. 담당자가 산출물과 결정을 평가한 뒤 다시 실행하면 다음 단계로 가고, 수정·누락이나 산출물 지적이 있으면 그 단계부터 다시 쓴다 |
 | `/workbench:evaluate-decisions` | "APP-123 결정 평가할게. D-2 수정, 나머지 승인" |
-| `/workbench:proposal-review` | "이 제안서 3관점으로 검토해 줘" |
+| `/workbench:proposal-review` | "이 요구사항 정의서 3관점으로 검토해 줘", "이 기획서 할 만한지 봐 줘" |
 | `/workbench:documentation` | "이 저장소 정책 문서 갱신해 줘", "끝난 이슈 기록을 저장소 문서로 옮겨 줘" |
 
 - 보드를 바꾸는 스킬은 사람이 지시했을 때만 동작한다
@@ -227,10 +227,10 @@ common	CMN	-	-
 
 ```bash
 npm i -g @fiveeyes/workbench-engine        # 설치하면 터미널에 wb가 생긴다
-npx -y @fiveeyes/workbench-engine@^1 board --open   # 설치 없이 한 번만 실행
+npx -y @fiveeyes/workbench-engine@^2 board --open   # 설치 없이 한 번만 실행
 ```
 
-- 전역 설치는 플러그인과 따로 갱신된다: `npm update -g @fiveeyes/workbench-engine`. 둘의 버전이 달라도 1.x 안에서는 같은 문서 저장소를 다룰 수 있다. 문서 저장소가 더 새 형식이면 오래된 쪽이 갱신을 안내하고 멈춘다
+- 전역 설치는 플러그인과 따로 갱신된다: `npm update -g @fiveeyes/workbench-engine`. 둘의 버전이 달라도 같은 주 버전(2.x) 안에서는 같은 문서 저장소를 다룰 수 있다. 문서 저장소가 더 새 형식이면 오래된 쪽이 갱신을 안내하고 멈춘다. 1.x를 전역 설치해 두었으면 `npm i -g @fiveeyes/workbench-engine@^2`로 올린다
 - 전역 설치를 하면 터미널·IDE에서 한 커밋에도 커밋 전 검사가 돈다. 설치하지 않았으면 hook은 경고만 내고 통과시키고, push 뒤 CI가 검사한다
 - 에이전트는 전역 설치와 상관없이 플러그인의 `wb`를 쓴다
 
@@ -246,8 +246,28 @@ npx -y @fiveeyes/workbench-engine@^1 board --open   # 설치 없이 한 번만 �
 ## 갱신과 제거
 
 - 갱신: 자동 갱신을 켰으면 할 일이 없다. 수동이면 `claude plugin update workbench@fiveeyes`. 열린 세션은 `/reload-plugins`
-- 하위호환 갱신은 문서 저장소를 고치지 않는다. 문서 저장소가 더 새 형식이면 `wb`가 갱신을 안내하고 멈춘다
+- 하위호환 갱신은 문서 저장소를 고치지 않는다. 문서 저장소가 더 새 형식이면 `wb`가 갱신을 안내하고 멈춘다. 1.x에서 2.x로 올릴 때만 문서 저장소를 [한 번 옮긴다](#v2로-옮기기)
 - 제거: `claude plugin uninstall workbench@fiveeyes`. 문서 저장소와 `~/.workbench/`는 그대로 남는다. 전역 설치를 했으면 `npm rm -g @fiveeyes/workbench-engine`
+
+## v2로 옮기기
+
+엔진 2.x는 1.x 형식(형식 버전 4 미만)의 문서 저장소를 읽지 않는다. 그런 문서 저장소에서는 `migrate`·`sync`·`config`만 돌고, 나머지 명령은 `ENV-FORMAT-OLDER`를 내며 종료 코드 3으로 멈춘다. 문서 저장소마다 한 사람이 한 번 옮기면 된다. 아래 명령은 에이전트에게 시키거나 [터미널용 `wb`](#터미널에서-wb-직접-쓰기)로 실행한다.
+
+옮기면 아래 값의 `proposal`을 `requirements`로 바꾸고, `workbench.config.json`의 `formatVersion`을 4로 올린다(파일이 없으면 만든다). 이슈의 history와 옛 `proposal*.md` 파일은 건드리지 않는다.
+
+- 이슈 파일의 `column:`
+- 이슈 폴더 `decisions.md`의 요약 표 단계 값, `진행:` 줄, 상세의 `다시 만든 단계:` 줄
+
+1. `wb migrate`로 바꿀 파일과 옮기기를 막는 위반을 본다. 아무 파일도 쓰지 않는다. 막는 위반은 지금은 경고지만 형식 버전 4에서 오류가 되는 위반이다
+2. 막는 위반이 있으면 1.x 엔진으로 먼저 고쳐 따로 커밋한다. 평가 값처럼 판단이 필요한 값은 그 이슈 담당자에게 묻는다
+   - 고친 뒤 `npx -y @fiveeyes/workbench-engine@^1 lint --all`로 확인한다
+   - 이 커밋은 2.x `wb`가 PATH에 없는 터미널에서 한다. 커밋 전 검사가 PATH의 `wb`를 부르는데, 2.x는 옮기기 전 형식을 읽지 않아 커밋을 막는다
+3. `wb migrate --write`로 옮긴다. 막는 위반이 남았으면 `MIGRATE-BLOCKED`를 내고 아무것도 쓰지 않는다
+4. 출력에 나온 `wb sync commit --files … --message … --trailer Workbench-Migration:4`로 커밋한다. 같은 커밋에서 문서 저장소 CI 파일(`.gitlab-ci.yml` 또는 `.github/workflows/workbench-lint.yml`)의 엔진 범위를 `@^1`에서 `@^2`로 바꾸고, 그 파일도 `--files`에 넣는다
+   - 트레일러를 붙여야 이 커밋이 종료된 이슈의 기록을 바꿨다는 경고(`REC-FROZEN`)에 세어지지 않는다. git으로 직접 커밋하지 않는다
+   - 2.x `wb`가 PATH에 있는 셸(2.x 플러그인을 쓰는 Claude Code 세션 등)에서 커밋한다. 커밋 전 검사를 1.x `wb`가 돌리면 새 형식이라 멈춘다
+
+옮긴 뒤에는 1.x 엔진이 이 문서 저장소에서 `ENV-FORMAT-NEWER`로 멈춘다. 팀원은 플러그인을 갱신하고, 전역 설치한 `wb`가 있으면 2.x로 올린다.
 
 ## 알아 둘 것
 
@@ -264,6 +284,8 @@ npx -y @fiveeyes/workbench-engine@^1 board --open   # 설치 없이 한 번만 �
 | `ENV-DATA-ROOT` | 문서 저장소 위치가 정해지지 않았거나 문서 저장소가 아니다 | "workbench 설정해 줘", 또는 `wb config set data-root <경로>` |
 | `ENV-USER-CONFIG` | `~/.workbench/config.json`을 JSON으로 읽을 수 없다 | 파일을 고치거나 지우고 `wb config set`으로 다시 만든다 |
 | `ENV-FORMAT-NEWER` | 문서 저장소가 이 엔진보다 새 형식이다 | 플러그인을 갱신한다 |
+| `ENV-FORMAT-OLDER` | 문서 저장소가 1.x 형식이라 2.x 엔진이 읽지 않는다 | [v2로 옮기기](#v2로-옮기기) |
+| `MIGRATE-BLOCKED` | 형식 버전 4에서 오류가 되는 위반이 있어 옮기지 않았다 | [v2로 옮기기](#v2로-옮기기) 2번 |
 | `SYNC-NOT-MAIN` | 문서 저장소 clone이 다른 브랜치에 있다 | 브랜치 작업을 마치고 기본 브랜치로 돌아간다 |
 | `SYNC-DIRTY-TARGET`, `SYNC-STAGED-OTHER` | 손으로 고친 내용이 있다 | 그 편집을 커밋하거나 되돌린다 |
 | `SYNC-CONFLICT`, `SYNC-DIVERGED` | 원격과 충돌했다 | 직접 정리한다. 번호가 겹쳤으면(같은 이슈 파일) 한쪽 번호를 새로 발급한다 |

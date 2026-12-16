@@ -1,6 +1,6 @@
 # workbench 문서 저장소 CI(.github/workflows/workbench-lint.yml). 형식 규칙 검사(lint)만 한다 —
 # 웹 편집기 커밋처럼 로컬 검사를 거치지 않은 push를 잡는 안전망이다.
-# 엔진은 실행할 때마다 npm 패키지 범위 ^1의 최신 버전을 받는다. 문서 저장소에는 패키지를 설치하지 않는다.
+# 엔진은 실행할 때마다 npm 패키지 범위 ^2의 최신 버전을 받는다. 문서 저장소에는 패키지를 설치하지 않는다.
 # wb sync가 push 전에 lint --all을 통과시킨 커밋에는 트레일러 Workbench-Lint: all-passed가 있어 push 때는 건너뛴다.
 name: workbench lint
 on:
@@ -22,6 +22,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npx -y @fiveeyes/workbench-engine@^1 lint --all
+      - run: npx -y @fiveeyes/workbench-engine@^2 lint --all
         env:
           WORKBENCH_ROOT: ${{ github.workspace }}
