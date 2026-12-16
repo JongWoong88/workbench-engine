@@ -31,7 +31,7 @@ const git = (cwd, ...a) => {
 
 test('sync: 공유 설정의 branch와 PC별 설정의 remote를 따른다', () => {
   // 기본 브랜치 trunk, 원격 이름 upstream인 문서 저장소
-  fx.write('workbench.config.json', '{"branch": "trunk"}\n');
+  fx.write('workbench.config.json', '{"formatVersion": 4, "branch": "trunk"}\n');
   git(fx.wb, 'add', '-A');
   git(fx.wb, 'commit', '-qm', 'config');
   git(fx.wb, 'branch', '-m', 'trunk');
@@ -59,7 +59,7 @@ test('sync: 공유 설정의 branch와 PC별 설정의 remote를 따른다', () 
 });
 
 test('sync: 공유 설정이 깨졌으면 쓰기 전에 거부한다', () => {
-  fx.write('workbench.config.json', '{"branch": ""}');
+  fx.write('workbench.config.json', '{"formatVersion": 4, "branch": ""}');
   const r = cli(fx, 'sync', ['begin'], { json: true });
   assert.equal(r.code, 1);
   assert.equal(r.json.code, 'CONFIG-SHARED');
@@ -70,6 +70,6 @@ test('absorb-candidates: 문서 루트 후보는 공유 설정 docRoots를 따�
   spawnSync(process.execPath, ['-e', `require('fs').mkdirSync(${JSON.stringify(repoDocs)}, {recursive: true})`]);
   const repos = () => cli(fx, 'absorb-candidates', [], { json: true }).json.candidates[0].repos[0].docRoots;
   assert.deepEqual(repos(), ['org/alpha-repo/docs']);
-  fx.write('workbench.config.json', '{"docRoots": ["handbook"]}');
+  fx.write('workbench.config.json', '{"formatVersion": 4, "docRoots": ["handbook"]}');
   assert.deepEqual(repos(), ['org/alpha-repo/handbook']);
 });

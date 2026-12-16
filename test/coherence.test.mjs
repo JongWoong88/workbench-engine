@@ -120,7 +120,7 @@ test('C-3: decisions.md 상세 절은 정식(제목 안 앵커)·옛 형식(앵�
 
 // ── C-2 (검사기 통합) ───────────────────────────────────
 
-test('DEC-FORMAT·DEC-LINK: lint가 decisions.md 형식을 검사한다. 형식 버전 2부터 오류, 그 전에는 경고', () => {
+test('DEC-FORMAT·DEC-LINK: lint가 decisions.md 형식을 오류로 검사한다(2.x는 형식 버전 4 이상만 읽는다)', () => {
   SCENES['decisions.md 상세 절을 slug로 링크(앵커 없음)']();
   fx.write('records/alpha/KEYA-1/decisions.md', fx.read('records/alpha/KEYA-1/decisions.md').replace('### D-1 범위를 넓히는가', '### D-9 범위를 넓히는가'));
   fx.write('records/alpha/KEYA-1/design.md', `${fx.read('records/alpha/KEYA-1/design.md')}- 없는 결정([D-7](decisions.md#D-7)).\n`);
@@ -130,8 +130,7 @@ test('DEC-FORMAT·DEC-LINK: lint가 decisions.md 형식을 검사한다. 형식 
     ['DEC-FORMAT', severity, 'records/alpha/KEYA-1/decisions.md', '상세 절 D-9가 요약 표에 없다'],
     ['DEC-LINK', severity, 'records/alpha/KEYA-1/design.md', '링크한 D-7가 decisions.md 요약 표에 없다'],
   ];
-  assert.deepEqual(pick(lintAll()), expected('warn'));
-  useFormatVersion(2);
+  assert.deepEqual(pick(lintAll()), expected('error'));
   const r = cli(fx, 'lint', ['--files', 'records/alpha/KEYA-1/decisions.md'], { json: true });
   assert.equal(r.code, 1);
   assert.deepEqual(pick(r.json), expected('error'), 'decisions.md만 대상이어도 그것을 링크한 산출물의 DEC-LINK를 보인다');

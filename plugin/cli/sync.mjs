@@ -35,4 +35,4 @@ run(async () => {
     };
   }
   throw usage(`단계는 begin 또는 commit이다: ${step ?? '(없음)'}`, USAGE);
-}, USAGE);
+}, USAGE, { oldFormatOk: true });

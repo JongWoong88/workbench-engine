@@ -62,6 +62,24 @@ test('K-8: 문서 저장소 형식 버전이 엔진보다 높으면 문서를 �
   assert.equal(cli(fx, 'find-task', ['KEYA-1'], { json: true }).code, 0);
 });
 
+test('D-14(WBENGINE-7): 형식 버전 4 미만 문서 저장소에서는 migrate·sync·config만 돌고 나머지는 종료 코드 3으로 이전을 안내한다', () => {
+  for (const conf of [JSON.stringify({ formatVersion: 3 }), JSON.stringify({ formatVersion: 1, branch: 'main' }), null]) {
+    if (conf === null) fx.remove('workbench.config.json');
+    else fx.write('workbench.config.json', conf);
+    for (const [cmd, args] of [['lint', ['--all']], ['find-task', ['KEYA-1']], ['move-task', ['KEYA-1', 'in-progress']], ['decision-stats', []]]) {
+      const r = cli(fx, cmd, args, { json: true });
+      assert.equal(r.code, 3, `${cmd} ${conf}: ${r.out}${r.err}`);
+      assert.equal(r.json.code, 'ENV-FORMAT-OLDER');
+      assert.match(r.json.fix.join('\n'), /wb migrate/);
+    }
+    assert.equal(cli(fx, 'config', ['get'], { json: true }).code, 0);
+    assert.notEqual(cli(fx, 'sync', ['begin'], { json: true }).json?.code, 'ENV-FORMAT-OLDER');
+  }
+  // 형식 버전 값이 깨졌으면 이 검사는 따지지 않는다(lint CONFIG-SHARED가 따진다)
+  fx.write('workbench.config.json', '{"formatVersion": "x"}');
+  assert.notEqual(cli(fx, 'find-task', ['KEYA-1'], { json: true }).json.code, 'ENV-FORMAT-OLDER');
+});
+
 const HEADER = '| D | 단계 | 결정할 것 | 채택안 | 영향도 | 평가 | 하네스 |\n|---|---|---|---|---|---|---|\n';
 const doc = (rows) => `# t\n\n평가 상태: 평가 전\n진행:\n\n## 요약\n\n${HEADER}${rows}\n## 상세\n`;
 

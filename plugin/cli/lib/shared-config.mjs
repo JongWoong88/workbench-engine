@@ -31,6 +31,29 @@ export function requireKnownFormat(root = WB) {
     owner: 'user', exit: EXIT.ENV,
   });
 }
+/** 엔진 2.x가 읽는 가장 낮은 형식 버전. 2.x는 1.x 형식(proposal 단계 등)을 읽지 않는다(WBENGINE-7 D-14). 새 오류 규칙(K-3)으로 FORMAT_VERSION이 올라도 따라 올리지 않는다 */
+export const MIN_FORMAT_VERSION = 4;
+
+/**
+ * 문서 저장소가 이 엔진이 읽는 최소 형식보다 낮으면 멈춘다. 파일이 없으면 기본값(1)이라 멈춘다.
+ * 형식 버전 값이나 JSON이 깨졌으면 여기서 따지지 않는다(그 설정을 쓰는 명령과 lint CONFIG-SHARED가 따진다)
+ */
+export function requireCurrentFormat(root = WB) {
+  const file = path.join(root, SHARED_CONFIG_FILE);
+  const { config, problems } = parseSharedConfig(exists(file) ? read(file) : '{}');
+  if (problems.some((p) => p.key === 'formatVersion' || p.key === '')) return;
+  if (config.formatVersion >= MIN_FORMAT_VERSION) return;
+  throw new Rejection({
+    code: 'ENV-FORMAT-OLDER', file: SHARED_CONFIG_FILE,
+    message: '문서 저장소의 형식 버전(' + config.formatVersion + ')이 이 엔진이 읽는 최소 버전(' + MIN_FORMAT_VERSION + ')보다 낮다. 엔진 2.x는 1.x 형식(proposal 단계 등)을 읽지 않는다',
+    fix: [
+      '문서 저장소를 옮긴다: wb migrate로 바꿀 내용을 보고, wb migrate --write로 옮긴 뒤 안내대로 wb sync commit을 실행한다',
+      '문서 저장소 CI의 엔진 범위를 @^2로 바꾼다(이전 커밋에 함께 넣는다)',
+      '지금 옮길 수 없으면 1.x 엔진으로 작업한다: npx -y @fiveeyes/workbench-engine@^1 <명령>',
+    ],
+    owner: 'user', exit: EXIT.ENV,
+  });
+}
 const KNOWN = { formatVersion: 1, host: { type: 1, web: 1, api: 1 }, repo: 1, branch: 1, docRoots: 1, board: { fetchIntervalSec: 1 } };
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

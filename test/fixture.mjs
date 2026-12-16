@@ -6,6 +6,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'plugin', 'cli');
+// 2.x 엔진이 읽는 형식 버전. 픽스처 문서 저장소는 이 값으로 만든다(낮으면 명령이 ENV-FORMAT-OLDER로 멈춘다)
+const FORMAT = 4;
 
 const BOARD_YML = `columns:
   - {id: backlog, label: 📋 Backlog, state: waiting}
@@ -50,6 +52,7 @@ export function makeWorkspace() {
   write('projects.tsv', '# project\tkey\trepos\tgitlab\nalpha\tKEYA\torg/alpha-repo\tgrp/alpha-repo\nbeta\tKEYB\torg/alpha-repo,org/beta-repo\tgrp/alpha-repo,-\ncommon\tKEYC\t-\t-\n');
   write('.gitattributes', ['md', 'yml', 'mjs', 'js', 'html', 'css'].map((e) => `*.${e} text eol=lf\n`).join(''));
   write('board/board.yml', BOARD_YML);
+  write('workbench.config.json', `${JSON.stringify({ formatVersion: FORMAT })}\n`);
   write('board/tasks/KEYA-1.md', boardTask({ id: 'KEYA-1', title: 'Alpha task' }));
   write('board/tasks/KEYA-2.md', boardTask({ id: 'KEYA-2', title: 'Done task', column: 'done', extra: "completed: '2026-10-02T00:00:00.000Z'\noutputs:\n  - kind: 조사\n    path: records/alpha/KEYA-2/discovery.md\n" }));
   write('records/alpha/KEYA-2/discovery.md', '---\ntitle: d\nlifecycle: record\ntask_id: KEYA-2\nrepos: [alpha-repo]\nbase: main@abc1234\nupdated: 2026-10-02\n---\n\n# d\n');
@@ -59,7 +62,7 @@ export function makeWorkspace() {
   sh('git', ['config', 'user.email', 't@t'], wb);
   sh('git', ['add', '-A'], wb);
   sh('git', ['commit', '-qm', 'base'], wb);
-  return { ws, wb, write, read: (p) => fs.readFileSync(path.join(wb, p), 'utf8'), exists: (p) => fs.existsSync(path.join(wb, p)), cleanup: () => fs.rmSync(ws, { recursive: true, force: true }) };
+  return { ws, wb, write, read: (p) => fs.readFileSync(path.join(wb, p), 'utf8'), exists: (p) => fs.existsSync(path.join(wb, p)), remove: (p) => fs.rmSync(path.join(wb, p), { force: true }), cleanup: () => fs.rmSync(ws, { recursive: true, force: true }) };
 }
 
 /** bin/<cmd>.mjs를 임시 작업 공간 위에서 실행한다 */

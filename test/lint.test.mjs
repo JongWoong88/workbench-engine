@@ -84,11 +84,9 @@ test('TSV-REMOTE(옛 TSV-GITLAB): remote 열 누락과 항목 수 불일치', ()
   assert.deepEqual(msgs, [[2, "project 'alpha' 행에 remote 열(넷째 열)이 없다"], [3, "project 'beta'의 remote 항목 수가 repos(2개)와 다르다"]]);
 });
 
-test('CONFIG-SHARED: 공유 설정의 잘못된 값은 오류, 모르는 키는 경고, 파일이 없거나 비어 있으면 통과', () => {
+test('CONFIG-SHARED: 공유 설정의 잘못된 값은 오류, 모르는 키는 경고, 형식 버전만 있으면 통과', () => {
   assert.deepEqual(ofRule(lintAll(), 'CONFIG-SHARED'), []);
-  fx.write('workbench.config.json', '{}\n');
-  assert.deepEqual(ofRule(lintAll(), 'CONFIG-SHARED'), []);
-  fx.write('workbench.config.json', JSON.stringify({ host: { type: 'bitbucket' }, branch: 'a b', docRoots: ['../x'], board: { fetchIntervalSec: 1 }, extra: 1 }));
+  fx.write('workbench.config.json', JSON.stringify({ formatVersion: 4, host: { type: 'bitbucket' }, branch: 'a b', docRoots: ['../x'], board: { fetchIntervalSec: 1 }, extra: 1 }));
   const found = ofRule(lintAll(), 'CONFIG-SHARED').map((f) => [f.severity, f.message.split(':')[0]]).sort();
   assert.deepEqual(found, [
     ['error', 'board.fetchIntervalSec는 5 이상의 정수(초)다'],
@@ -97,7 +95,7 @@ test('CONFIG-SHARED: 공유 설정의 잘못된 값은 오류, 모르는 키는 
     ['error', 'host.type은 gitlab 또는 github다'],
     ['warn', '이 엔진이 모르는 키다(오타이거나 더 새 엔진의 키)'],
   ]);
-  fx.write('workbench.config.json', '{"host": {"type": "gitlab"}}');
+  fx.write('workbench.config.json', '{"formatVersion": 4, "host": {"type": "gitlab"}}');
   assert.match(ofRule(lintAll(), 'CONFIG-SHARED')[0].message, /host.web/);
 });
 
@@ -226,7 +224,6 @@ test('TASK-MOVE-UNRECORDED: --staged에서 손으로 바꾼 column만 경고한�
 });
 
 test('REC-TITLE: 기록의 title과 첫 H1이 다르거나 H1이 없으면 오류. 인라인 서식 차이와 코드 블록 안 #은 위반이 아니다', () => {
-  fx.write('workbench.config.json', '{"formatVersion": 3}\n');
   const fm = (title) => `---\ntitle: ${title}\nlifecycle: record\ntask_id: KEYA-2\nrepos: [alpha-repo]\nbase: main@abc1234\nupdated: 2026-10-02\n---\n\n`;
   const files = {
     'same.md': `${fm('같은 제목')}# 같은 제목\n`,
@@ -240,9 +237,6 @@ test('REC-TITLE: 기록의 title과 첫 H1이 다르거나 H1이 없으면 오�
   for (const [n, s] of Object.entries(files)) fx.write(`records/alpha/KEYA-2/${n}`, s);
   const got = ofRule(lintAll(), 'REC-TITLE').map((f) => `${f.severity} ${f.file}:${f.line}`).sort();
   assert.deepEqual(got, ['error records/alpha/KEYA-2/differ.md:2', 'error records/alpha/KEYA-2/none.md:2']);
-  // 형식 버전이 낮은 문서 저장소에서는 경고다(K-3)
-  fx.write('workbench.config.json', '{"formatVersion": 2}\n');
-  assert.deepEqual(ofRule(lintAll(), 'REC-TITLE').map((f) => f.severity), ['warn', 'warn']);
 });
 
 // ── 서비스 저장소 문서(--files) ─────────────────────────────
@@ -266,9 +260,6 @@ test('RDOC-*: 서비스 저장소 문서의 프론트매터(documentation 규칙
     'error RDOC-TITLE ../org/alpha-repo/docs/bad.md:2',
   ]);
   assert.match(r.json.findings.find((f) => f.rule === 'RDOC-FM-FIELD').message, /topics/);
-  // 형식 버전이 낮아도 경고로 낮추지 않는다(문서 저장소 파일 규칙이 아니다)
-  fx.write('workbench.config.json', '{"formatVersion": 1}\n');
-  assert.ok(lintFiles(bad).json.findings.every((f) => f.severity === 'error'));
 });
 
 test('저장소 문서 링크: /는 저장소 루트 기준, 앵커는 github·GitLab slug 둘 다, 모르는 곳은 건너뛴다', () => {
@@ -310,7 +301,7 @@ test('저장소 문서 검사는 --all에 들어가지 않고, 기록에서 저�
 });
 
 test('공유 설정이 깨져 있어도 저장소 문서 검사가 예외로 멈추지 않는다(기본 docRoots)', () => {
-  fx.write('workbench.config.json', '{"docRoots": 5}\n');
+  fx.write('workbench.config.json', '{"formatVersion": 4, "docRoots": 5}\n');
   const r = lintFiles(repoDoc('none.md', '# 프론트매터 없음\n'));
   assert.equal(r.code, 1, r.err);
   assert.deepEqual(r.json.findings.map((f) => f.rule), ['RDOC-FM-MISSING']);

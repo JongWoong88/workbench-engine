@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Rejection, EXIT } from '../../plugin/cli/lib/report.mjs';
 import { WS, git, read, exists } from '../../plugin/cli/lib/workbench.mjs';
+import { FORMAT_VERSION } from '../../plugin/cli/lib/shared-config.mjs';
 
 export const posixAbs = (p) => path.resolve(p).split(path.sep).join('/');
 
@@ -146,6 +147,8 @@ export function makeEmptyWorkbench(src, dst) {
   fs.writeFileSync(path.join(dst, 'board', 'tasks', '.gitkeep'), '');
   fs.mkdirSync(path.join(dst, 'records'), { recursive: true });
   fs.writeFileSync(path.join(dst, 'records', '.gitkeep'), '');
+  // 빈 문서 저장소는 이 엔진의 형식 버전으로 만든다. 설정 파일이 없으면 형식 버전 1로 읽혀 2.x 명령이 멈춘다
+  fs.writeFileSync(path.join(dst, 'workbench.config.json'), `${JSON.stringify({ formatVersion: FORMAT_VERSION })}\n`);
   // user.name은 저장소 설정으로 둔다. 전역 설정이 없는 샌드박스에서도 new-task가 작성자를 정할 수 있게 한다
   for (const s of [['init', '-q', '-b', 'main'], ['config', 'user.name', 'replay'], ['config', 'user.email', 'replay@local'], ['add', '-A'], ['commit', '-qm', 'replay sandbox']]) git(s, dst);
 }

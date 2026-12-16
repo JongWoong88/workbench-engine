@@ -77,7 +77,7 @@ export function formatRejection(r) {
  * - 객체: --json이면 {ok:true, ...}로, 아니면 `text` 필드(없으면 JSON)를 출력
  * - Rejection: --json이면 {ok:false, ...}를 stdout에, 아니면 사람이 읽는 형식을 stderr에 출력
  */
-export async function run(main, usageText, { needsData = true } = {}) {
+export async function run(main, usageText, { needsData = true, oldFormatOk = false } = {}) {
   const json = process.argv.includes('--json');
   const out = (s) => console.log(localize(s));
   if (process.argv.includes('--help') || process.argv.includes('-h')) {
@@ -88,7 +88,10 @@ export async function run(main, usageText, { needsData = true } = {}) {
     // 문서 저장소를 읽고 쓰는 명령은 위치가 정해졌는지 먼저 확인한다(workbench.mjs가 이 모듈을 불러오므로 실행 시점에 부른다)
     if (needsData) {
       (await import('./workbench.mjs')).requireDataRoot();
-      (await import('./shared-config.mjs')).requireKnownFormat();
+      const shared = await import('./shared-config.mjs');
+      shared.requireKnownFormat();
+      // 2.x는 옛 형식을 읽지 않는다. 이전에 필요한 명령(migrate·sync)만 옛 형식에서도 돈다(WBENGINE-7 D-14)
+      if (!oldFormatOk) shared.requireCurrentFormat();
     }
     const result = await main();
     if (result === undefined) return;
